@@ -1,13 +1,3228 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>lo-fi-study-room</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Lo-Fi Study Room</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Locally compiled Tailwind stylesheet -->
+  <link rel="stylesheet" href="./study-tailwind.css" />
+  <style>
+    :root {
+      --glass-bg: rgba(20, 16, 24, 0.56);
+      --glass-bg-strong: rgba(18, 14, 22, 0.82);
+      --glass-border: rgba(255, 226, 196, 0.14);
+      --glass-border-hover: rgba(255, 226, 196, 0.28);
+      --accent: #f5b971;
+      --accent-soft: rgba(245, 185, 113, 0.18);
+      --text-main: #f8f1e7;
+      --text-muted: rgba(248, 241, 231, 0.68);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #0d0a12;
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      user-select: none;
+    }
+
+    input, textarea, select { user-select: text; }
+
+    /* Glassmorphism Utilities */
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 10px 36px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    .glass-strong {
+      background: var(--glass-bg-strong);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .glass-btn {
+      background: rgba(255, 244, 230, 0.07);
+      border: 1px solid rgba(255, 226, 196, 0.14);
+      color: var(--text-main);
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .glass-btn:hover {
+      background: rgba(255, 244, 230, 0.14);
+      border-color: var(--glass-border-hover);
+      transform: translateY(-1px);
+    }
+    .glass-btn:active { transform: translateY(0px) scale(0.98); }
+    .glass-btn.active {
+      background: var(--accent-soft);
+      border-color: rgba(245, 185, 113, 0.55);
+      color: #ffdba8;
+    }
+
+    /* Custom Scrollbar for inner drawers */
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 226, 196, 0.18);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: rgba(255, 226, 196, 0.32); }
+
+    /* Elegant range sliders */
+    input[type="range"].warm-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 236, 214, 0.16);
+      outline: none;
+    }
+    input[type="range"].warm-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #f5b971;
+      border: 2px solid #23191e;
+      box-shadow: 0 0 10px rgba(245, 185, 113, 0.5);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].warm-slider::-webkit-slider-thumb:hover { transform: scale(1.18); }
+    input[type="range"].warm-slider::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #f5b971;
+      border: 2px solid #23191e;
+      cursor: pointer;
+    }
+
+    /* Canvas */
+    #sceneCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 0;
+    }
+
+    /* Smooth panel transitions */
+    .ui-fade { transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
+    .zen-hidden { opacity: 0 !important; pointer-events: none !important; }
+
+    /* Modal / Drawer animation */
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .pop-in { animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .float-slow { animation: floatSlow 4s ease-in-out infinite; }
+
+    @keyframes breathPulse {
+      0% { transform: scale(1); opacity: 0.7; }
+      100% { transform: scale(1.06); opacity: 1; }
+    }
+
+    /* Mobile bottom sheet styling */
+    @media (max-width: 767px) {
+      .responsive-drawer {
+        position: fixed !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        top: auto !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        max-height: 82dvh !important;
+        border-radius: 24px 24px 0 0 !important;
+        transform: none !important;
+      }
+      .hide-mobile { display: none !important; }
+    }
+    .safe-pb { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+    .safe-pt { padding-top: max(12px, env(safe-area-inset-top)); }
+
+    /* Companion toast */
+    @keyframes bubbleUp {
+      0% { opacity: 0; transform: translate(-50%, 6px) scale(0.92); }
+      15% { opacity: 1; transform: translate(-50%, -4px) scale(1); }
+      85% { opacity: 1; transform: translate(-50%, -8px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -18px) scale(0.95); }
+    }
+    .companion-bubble {
+      position: fixed;
+      pointer-events: none;
+      z-index: 25;
+      animation: bubbleUp 2.6s ease forwards;
+    }
+
+    /* Reduced motion */
+    .reduced-motion *, .reduced-motion *::before, .reduced-motion *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  </style>
+</head>
+<body>
+  <!-- Full-screen Animated Environment Canvas -->
+  <canvas id="sceneCanvas"></canvas>
+
+  <!-- Subtle vignette overlay for cinematic depth -->
+  <div id="vignette" class="fixed inset-0 pointer-events-none z-[1]" style="background: radial-gradient(circle at 50% 45%, transparent 45%, rgba(8,5,12,0.48) 100%);"></div>
+
+  <!-- Companion ephemeral speech bubble container -->
+  <div id="companionBubbleLayer" class="fixed inset-0 pointer-events-none z-[22]"></div>
+
+  <!-- Main Floating UI Layer -->
+  <div id="mainUI" class="fixed inset-0 z-10 pointer-events-none flex flex-col justify-between">
+
+    <!-- TOP BAR -->
+    <header class="w-full px-3 sm:px-5 safe-pt pt-3 flex items-start justify-between gap-2 ui-fade">
+      <!-- Top-Left: Emblem & Current Scene -->
+      <div class="pointer-events-auto flex items-center gap-2 flex-wrap">
+        <div class="glass rounded-full pl-3 pr-2 py-1.5 flex items-center gap-2.5">
+          <div class="w-7 h-7 rounded-full flex items-center justify-center bg-gradient-to-br from-amber-300/30 to-rose-300/20 border border-amber-200/30">
+            <svg class="w-4 h-4 text-amber-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+          </div>
+          <div class="leading-tight">
+            <div class="font-serif text-base sm:text-lg font-semibold tracking-wide text-amber-50 leading-none">Lo-Fi Study Room</div>
+            <div id="headerSceneName" class="text-[11px] text-amber-100/70 truncate max-w-[140px] sm:max-w-[200px]">Cozy Bedroom</div>
+          </div>
+          <button id="favSceneBtn" title="Favorite Scene" class="w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/10 transition">
+            <svg id="favSceneIcon" class="w-4 h-4 text-amber-100/70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Top-Center: Compact Floating Pomodoro Pill -->
+      <div class="pointer-events-auto hidden md:flex items-center">
+        <div id="topTimerPill" class="glass rounded-full px-3 py-1.5 flex items-center gap-2.5 cursor-pointer hover:border-amber-200/35 transition" onclick="UI.togglePanel('timer')">
+          <span id="topTimerDot" class="w-2 h-2 rounded-full bg-amber-300/70"></span>
+          <span id="topTimerTime" class="font-mono text-sm font-medium tracking-wider text-amber-50">25:00</span>
+          <span id="topTimerMode" class="text-[11px] uppercase tracking-wider text-amber-100/65">Focus</span>
+          <button id="topTimerPlayBtn" onclick="event.stopPropagation(); Pomodoro.toggle();" class="w-7 h-7 rounded-full bg-amber-300/20 hover:bg-amber-300/35 border border-amber-200/30 flex items-center justify-center text-amber-100 transition" title="Start / Pause Timer">
+            <svg id="topTimerPlayIcon" class="w-3.5 h-3.5 ml-0.5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Top-Right: Clock, Stars, Sync, Zen, Settings -->
+      <div class="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
+        <div class="glass rounded-full px-3 py-1.5 hidden sm:flex items-center gap-2">
+          <span id="liveClock" class="font-mono text-xs sm:text-sm text-amber-50/90">--:--</span>
+          <span class="w-px h-3 bg-white/15"></span>
+          <span id="timeOfDayBadge" class="text-[10px] uppercase tracking-wider text-amber-200/80">Night</span>
+        </div>
+
+        <button id="starsChip" onclick="UI.openModal('rewards')" class="glass rounded-full px-2.5 py-1.5 flex items-center gap-1.5 hover:border-amber-200/35 transition" title="Focus Stars & Rewards">
+          <svg class="w-3.5 h-3.5 text-amber-300" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>
+          <span id="starsCount" class="font-mono text-xs text-amber-100">0</span>
+        </button>
+
+        <button onclick="UI.openModal('account')" class="glass rounded-full w-9 h-9 flex items-center justify-center relative hover:border-amber-200/35 transition" title="Account & Cloud Sync">
+          <svg class="w-4 h-4 text-amber-100/85" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>
+          </svg>
+          <span id="syncDot" class="absolute bottom-1 right-1 w-2 h-2 rounded-full bg-amber-300/70 border border-black/60"></span>
+        </button>
+
+        <button onclick="Zen.toggleDistractionFree()" class="glass rounded-full w-9 h-9 flex items-center justify-center hover:border-amber-200/35 transition" title="Distraction-Free Mode (Z)">
+          <svg class="w-4 h-4 text-amber-100/85" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>
+          </svg>
+        </button>
+
+        <button onclick="UI.openModal('settings')" class="glass rounded-full w-9 h-9 flex items-center justify-center hover:border-amber-200/35 transition" title="Settings">
+          <svg class="w-4 h-4 text-amber-100/85" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- RIGHT-EDGE COMPACT FLOATING TASK CARD (desktop collapsible) -->
+    <aside id="miniTasksCard" class="pointer-events-auto hidden lg:block fixed right-5 top-20 w-64 glass rounded-2xl p-3 ui-fade">
+      <div class="flex items-center justify-between mb-2">
+        <button onclick="UI.togglePanel('tasks')" class="text-xs font-semibold uppercase tracking-wider text-amber-100/80 hover:text-amber-200 flex items-center gap-1.5">
+          <span>Active Tasks</span>
+          <span id="miniTaskCount" class="px-1.5 py-0.5 rounded-full bg-amber-300/15 text-amber-200 text-[10px]">0</span>
+        </button>
+        <div class="flex items-center gap-1">
+          <button onclick="UI.togglePanel('tasks')" class="p-1 rounded-lg hover:bg-white/10 text-amber-100/65" title="Open Full Task Manager">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+          <button onclick="UI.toggleMiniTasks()" class="p-1 rounded-lg hover:bg-white/10 text-amber-100/65" title="Collapse">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 15l-6-6-6 6"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="miniTasksList" class="space-y-1.5 max-h-44 overflow-y-auto custom-scroll"></div>
+    </aside>
+
+    <!-- Active Panel Drawer Container (Scenes / Room / Music / Mixer / Timer / Tasks / Companion / Menu) -->
+    <div id="panelContainer" class="pointer-events-none fixed inset-x-0 bottom-20 z-20 flex justify-center px-3 sm:px-5"></div>
+
+    <!-- BOTTOM FLOATING GLASS DOCK -->
+    <footer class="w-full px-2 sm:px-5 safe-pb pb-3 flex justify-center ui-fade">
+      <nav class="pointer-events-auto glass rounded-2xl sm:rounded-full px-1.5 sm:px-2.5 py-1.5 flex items-center gap-1 sm:gap-1.5 max-w-full overflow-x-auto custom-scroll">
+        <button data-dock="scenes" onclick="UI.togglePanel('scenes')" class="dock-btn glass-btn rounded-xl sm:rounded-full px-2.5 sm:px-3 py-2 flex items-center gap-1.5 shrink-0 text-xs font-medium" title="Environments">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+          <span class="hidden sm:inline">Scenes</span>
+        </button>
+
+        <button data-dock="room" onclick="UI.togglePanel('room')" class="dock-btn glass-btn rounded-xl sm:rounded-full px-2.5 sm:px-3 py-2 flex items-center gap-1.5 shrink-0 text-xs font-medium" title="Room Customiser">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span class="hidden sm:inline">Room</span>
+        </button>
+
+        <div class="w-px h-5 bg-white/15 shrink-0 mx-0.5"></div>
+
+        <!-- Music mini button + quick play/pause -->
+        <div class="flex items-center rounded-xl sm:rounded-full glass-btn overflow-hidden shrink-0" data-dock-wrap="music">
+          <button onclick="Music.togglePlay()" class="px-2.5 py-2 hover:bg-white/10 transition flex items-center" title="Play / Pause Music (M)">
+            <svg id="dockMusicIcon" class="w-4 h-4 text-amber-200" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          </button>
+          <button data-dock="music" onclick="UI.togglePanel('music')" class="pr-2.5 pl-1 py-2 text-xs font-medium flex items-center gap-1.5 border-l border-white/10" title="Music Player">
+            <span id="dockTrackPeek" class="hidden md:inline max-w-[110px] truncate text-amber-50/90">Midnight Study</span>
+            <span class="md:hidden sm:inline hidden">Music</span>
+            <svg class="w-3.5 h-3.5 opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          </button>
+        </div>
+
+        <button data-dock="mixer" onclick="UI.togglePanel('mixer')" class="dock-btn glass-btn rounded-xl sm:rounded-full px-2.5 sm:px-3 py-2 flex items-center gap-1.5 shrink-0 text-xs font-medium" title="Ambient Sound Mixer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+          <span class="hidden sm:inline">Mixer</span>
+        </button>
+
+        <div class="w-px h-5 bg-white/15 shrink-0 mx-0.5"></div>
+
+        <button data-dock="timer" onclick="UI.togglePanel('timer')" class="dock-btn glass-btn rounded-xl sm:rounded-full px-2.5 sm:px-3 py-2 flex items-center gap-1.5 shrink-0 text-xs font-medium" title="Pomodoro Timer (T)">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/></svg>
+          <span class="hidden sm:inline">Timer</span>
+        </button>
+
+        <button data-dock="tasks" onclick="UI.togglePanel('tasks')" class="dock-btn glass-btn rounded-xl sm:rounded-full px-2.5 sm:px-3 py-2 flex items-center gap-1.5 shrink-0 text-xs font-medium" title="Tasks">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span class="hidden sm:inline">Tasks</span>
+        </button>
+
+        <button data-dock="companion" onclick="UI.togglePanel('companion')" class="dock-btn glass-btn rounded-xl sm:rounded-full px-2.5 sm:px-3 py-2 flex items-center gap-1.5 shrink-0 text-xs font-medium" title="Companion">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5c.67 0 1.35.09 2 .26 1.78-2 5.03-2.84 6.42-2.26 1.4.58-.42 7-.42 7 .57 1.07 1 2.24 1 3.44C21 17.9 16.97 21 12 21s-9-3.1-9-7.56c0-1.25.5-2.4 1-3.44 0 0-1.89-6.42-.5-7 1.39-.58 4.72.23 6.5 2.23A9.04 9.04 0 0 1 12 5z"/></svg>
+          <span class="hidden lg:inline">Pet</span>
+        </button>
+
+        <button data-dock="menu" onclick="UI.togglePanel('menu')" class="dock-btn glass-btn rounded-xl sm:rounded-full px-2.5 sm:px-3 py-2 flex items-center gap-1.5 shrink-0 text-xs font-medium bg-amber-300/10 border-amber-200/25" title="Sanctuary Menu">
+          <svg class="w-4 h-4 text-amber-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span class="hidden sm:inline text-amber-100">Sanctuary</span>
+        </button>
+      </nav>
+    </footer>
+  </div>
+
+  <!-- DISTRACTION-FREE ZEN OVERLAY -->
+  <div id="zenOverlay" class="fixed inset-0 z-30 pointer-events-none hidden">
+    <div id="zenMinimalClock" class="fixed top-6 left-6 hidden">
+      <div id="zenClockText" class="font-mono text-2xl sm:text-3xl tracking-wider text-amber-50/85 drop-shadow"></div>
+    </div>
+    <div id="zenMinimalTimer" class="fixed top-6 right-6 hidden">
+      <div class="glass rounded-full px-4 py-1.5 flex items-center gap-2">
+        <span id="zenTimerText" class="font-mono text-sm text-amber-50">25:00</span>
+        <span id="zenTimerMode" class="text-[10px] uppercase tracking-wider text-amber-200/75">Focus</span>
+      </div>
+    </div>
+    <div id="zenMinimalMusic" class="fixed bottom-6 left-6 hidden">
+      <div class="glass rounded-full px-3.5 py-1.5 flex items-center gap-2 text-xs text-amber-100/90">
+        <span class="w-2 h-2 rounded-full bg-amber-300 animate-pulse"></span>
+        <span id="zenMusicText">Midnight Study</span>
+      </div>
+    </div>
+    <div id="zenControls" class="pointer-events-auto fixed bottom-6 left-1/2 -translate-x-1/2 glass rounded-full px-3 py-2 flex items-center gap-1.5 transition-opacity duration-500">
+      <button onclick="Zen.toggleOption('clock')" id="zenOptClock" class="glass-btn rounded-full px-2.5 py-1 text-[11px]">Clock</button>
+      <button onclick="Zen.toggleOption('timer')" id="zenOptTimer" class="glass-btn rounded-full px-2.5 py-1 text-[11px]">Timer</button>
+      <button onclick="Zen.toggleOption('music')" id="zenOptMusic" class="glass-btn rounded-full px-2.5 py-1 text-[11px]">Music</button>
+      <button onclick="Zen.toggleOption('companion')" id="zenOptCompanion" class="glass-btn rounded-full px-2.5 py-1 text-[11px]">Pet</button>
+      <div class="w-px h-4 bg-white/15 mx-0.5"></div>
+      <button onclick="Zen.toggleFullscreen()" class="glass-btn rounded-full px-2.5 py-1 text-[11px]">Fullscreen</button>
+      <button onclick="Zen.toggleDistractionFree()" class="bg-amber-300/25 hover:bg-amber-300/35 border border-amber-200/40 text-amber-100 rounded-full px-3 py-1 text-[11px] font-medium">Exit</button>
+    </div>
+  </div>
+
+  <!-- FULL-SCREEN MODAL LAYER (Planner, Stats, Journal, Together, Rewards, Relax, Settings, Account) -->
+  <div id="modalLayer" class="fixed inset-0 z-40 hidden items-center justify-center p-2 sm:p-6 bg-black/55 backdrop-blur-sm">
+    <div id="modalContent" class="glass-strong rounded-3xl w-full max-w-5xl max-h-[90dvh] flex flex-col overflow-hidden pop-in"></div>
+  </div>
+
+  <!-- CUSTOM CONFIRM DIALOG -->
+  <div id="confirmLayer" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/65 backdrop-blur-sm">
+    <div class="glass-strong rounded-2xl p-5 max-w-sm w-full pop-in">
+      <h3 id="confirmTitle" class="font-serif text-xl text-amber-50 mb-2">Confirm</h3>
+      <p id="confirmMsg" class="text-sm text-amber-100/75 mb-5"></p>
+      <div class="flex justify-end gap-2">
+        <button id="confirmCancel" class="glass-btn rounded-xl px-4 py-2 text-xs font-medium">Cancel</button>
+        <button id="confirmOk" class="bg-amber-300/25 hover:bg-amber-300/35 border border-amber-200/45 text-amber-50 rounded-xl px-4 py-2 text-xs font-medium">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION LAYER -->
+  <div id="toastLayer" class="fixed top-16 left-1/2 -translate-x-1/2 z-[60] flex flex-col items-center gap-2 pointer-events-none"></div>
+
+  <!-- APPLICATION SCRIPT -->
+  <script type="module">
+    // Cloud SDKs are optional; the local study tools run without a network or Firebase configuration.
+    let initializeApp, getAuth, signInAnonymously, signInWithCustomToken,
+      signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged,
+      getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, addDoc, onSnapshot;
+
+
+    /* =========================================================================
+       1. CONSTANTS & CATALOGS
+    ========================================================================= */
+    const STORAGE_KEY = 'lofi_study_room_state_v1';
+
+    const SCENES = [
+      { id: 'bedroom', name: 'Cozy Bedroom', subtitle: 'Rainy window & warm attic glow', tag: 'Indoor' },
+      { id: 'tokyo_cafe', name: 'Tokyo Café', subtitle: 'Rainy neon street & cedar warmth', tag: 'Urban' },
+      { id: 'library', name: 'Vintage Library', subtitle: 'Crackling hearth & mahogany shelves', tag: 'Indoor' },
+      { id: 'cabin', name: 'Snowy Cabin', subtitle: 'Alpine peaks & drifting snow', tag: 'Nature' },
+      { id: 'sakura', name: 'Cherry Blossom Room', subtitle: 'Washitsu porch & swirling petals', tag: 'Nature' },
+      { id: 'seaside', name: 'Seaside Retreat', subtitle: 'Sunset archway & ocean breeze', tag: 'Nature' },
+      { id: 'cyberpunk', name: 'Cyberpunk Loft', subtitle: 'Neon megacity & hover trails', tag: 'Urban' },
+      { id: 'train', name: 'Night Train', subtitle: 'Sleeper booth & passing pines', tag: 'Journey' },
+      { id: 'cottage', name: 'Forest Cottage', subtitle: 'God rays & twilight fireflies', tag: 'Nature' },
+      { id: 'pixel', name: 'Retro Pixel Room', subtitle: 'CRT glow & bubbling lava lamp', tag: 'Retro' },
+      { id: 'paris', name: 'Paris Apartment', subtitle: 'Eiffel Tower & zinc rooftops', tag: 'Urban' },
+      { id: 'enchanted', name: 'Enchanted Library', subtitle: 'Floating candles & rose window', tag: 'Fantasy' },
+      { id: 'autumn', name: 'Autumn Coffee Shop', subtitle: 'Golden maples & cobblestone', tag: 'Urban' },
+      { id: 'aurora', name: 'Aurora Observatory', subtitle: 'Glass dome & northern lights', tag: 'Bonus', locked: true, cost: 25 },
+      { id: 'lanterns', name: 'Sky Lantern Festival', subtitle: 'Ascending river valley lanterns', tag: 'Bonus', locked: true, cost: 30 },
+    ];
+
+    const AMBIENT_CHANNELS = [
+      { id: 'gentleRain', name: 'Gentle Rain', icon: '🌧' },
+      { id: 'heavyRain', name: 'Heavy Rain', icon: '⛈' },
+      { id: 'thunder', name: 'Thunderstorms', icon: '⚡' },
+      { id: 'fireplace', name: 'Fireplace', icon: '🔥' },
+      { id: 'ocean', name: 'Ocean Waves', icon: '🌊' },
+      { id: 'river', name: 'River Stream', icon: '💧' },
+      { id: 'forest', name: 'Forest Sounds', icon: '🌲' },
+      { id: 'birds', name: 'Birds Singing', icon: '🐦' },
+      { id: 'wind', name: 'Gentle Wind', icon: '🍃' },
+      { id: 'keyboard', name: 'Keyboard Typing', icon: '⌨' },
+      { id: 'cafe', name: 'Café Murmur', icon: '☕' },
+      { id: 'train', name: 'Moving Train', icon: '🚆' },
+      { id: 'white', name: 'White Noise', icon: '〰' },
+      { id: 'pink', name: 'Pink Noise', icon: '🌸' },
+      { id: 'brown', name: 'Brown Noise', icon: '🍂' },
+    ];
+
+    const STARTER_PRESETS = [
+      { id: 'p_rainlib', name: 'Rainy Night Library', starter: true, levels: { gentleRain: 55, fireplace: 45, wind: 15 } },
+      { id: 'p_tokyo', name: 'Tokyo Café Focus', starter: true, levels: { gentleRain: 40, cafe: 45, keyboard: 20 } },
+      { id: 'p_train', name: 'Sleeper Train Study', starter: true, levels: { train: 60, gentleRain: 30, brown: 25 } },
+      { id: 'p_deep', name: 'Deep Focus Noise', starter: true, levels: { brown: 55, pink: 25, keyboard: 15 } },
+    ];
+
+    const MUSIC_GENRES = [
+      {
+        id: 'lofi', name: 'Lo-Fi Beats', color: '#f5b971',
+        tracks: [
+          { id: 'lofi1', title: 'Midnight Study', bpm: 74, chords: [[57,60,64,67],[53,57,60,64],[55,59,62,65],[52,55,59,62]] },
+          { id: 'lofi2', title: 'Warm Cassette', bpm: 78, chords: [[55,59,62,66],[52,55,59,62],[57,60,64,67],[50,54,57,60]] },
+          { id: 'lofi3', title: 'Rain on the Glass', bpm: 68, chords: [[53,57,60,64],[52,55,59,62],[50,53,57,60],[55,59,62,65]] },
+        ]
+      },
+      {
+        id: 'jazz', name: 'Jazz', color: '#e28b9c',
+        tracks: [
+          { id: 'jazz1', title: 'Blue Note Espresso', bpm: 92, chords: [[50,53,57,60],[55,59,62,65],[48,52,55,59],[57,60,64,67]] },
+          { id: 'jazz2', title: 'Late Night Brass', bpm: 84, chords: [[53,57,60,64],[58,62,65,69],[52,55,59,62],[57,61,64,67]] },
+          { id: 'jazz3', title: 'Rainy Street Trio', bpm: 88, chords: [[55,58,62,65],[50,53,57,60],[51,55,58,62],[53,57,60,64]] },
+        ]
+      },
+      {
+        id: 'piano', name: 'Relaxing Piano', color: '#b5a8e6',
+        tracks: [
+          { id: 'piano1', title: 'Soft Felt Reverie', bpm: 62, chords: [[48,55,60,64],[53,60,65,69],[50,57,62,65],[55,62,67,71]] },
+          { id: 'piano2', title: 'Moonlit Keys', bpm: 58, chords: [[57,64,69,72],[53,60,65,69],[48,55,60,64],[55,62,67,71]] },
+          { id: 'piano3', title: 'Quiet Morning', bpm: 66, chords: [[55,62,67,71],[52,59,64,67],[53,60,65,69],[50,57,62,66]] },
+        ]
+      },
+      {
+        id: 'classical', name: 'Classical', color: '#95c5a8',
+        tracks: [
+          { id: 'class1', title: 'Gymnopédie Dusk', bpm: 60, chords: [[50,57,62,66],[55,62,67,71],[50,57,62,66],[52,59,64,67]] },
+          { id: 'class2', title: 'Autumn Prelude', bpm: 68, chords: [[48,55,60,63],[53,60,65,68],[51,58,63,67],[55,62,67,70]] },
+          { id: 'class3', title: 'Conservatory Window', bpm: 64, chords: [[53,60,65,69],[50,57,62,65],[55,62,67,70],[48,55,60,64]] },
+        ]
+      },
+      {
+        id: 'electronic', name: 'Chill Electronic', color: '#7dd3fc',
+        tracks: [
+          { id: 'elec1', title: 'Neon Drift', bpm: 88, chords: [[45,52,57,60],[48,55,60,64],[41,48,53,57],[43,50,55,59]] },
+          { id: 'elec2', title: 'Glass Horizon', bpm: 94, chords: [[48,55,59,64],[45,52,57,60],[41,48,52,57],[43,50,55,59]] },
+          { id: 'elec3', title: 'Orbital Calm', bpm: 82, chords: [[50,57,62,65],[45,52,57,60],[46,53,58,62],[48,55,60,64]] },
+        ]
+      },
+      {
+        id: 'acoustic', name: 'Acoustic', color: '#f29f80',
+        tracks: [
+          { id: 'acou1', title: 'Cedar Cabin Waltz', bpm: 76, chords: [[55,59,62,67],[52,55,59,64],[48,52,55,60],[50,54,57,62]] },
+          { id: 'acou2', title: 'Window Sill Strings', bpm: 72, chords: [[48,52,55,60],[57,60,64,69],[53,57,60,65],[55,59,62,67]] },
+          { id: 'acou3', title: 'Golden Afternoon', bpm: 80, chords: [[50,54,57,62],[57,61,64,69],[55,59,62,67],[50,54,57,62]] },
+        ]
+      },
+      {
+        id: 'synthwave', name: 'Synthwave', color: '#c084fc',
+        tracks: [
+          { id: 'synth1', title: 'Shibuya Drive', bpm: 98, chords: [[45,52,57,64],[41,48,53,60],[48,55,60,64],[43,50,55,62]] },
+          { id: 'synth2', title: 'VHS Memories', bpm: 92, chords: [[48,55,60,67],[43,50,55,62],[45,52,57,64],[41,48,53,60]] },
+          { id: 'synth3', title: 'Midnight Highway', bpm: 102, chords: [[40,47,52,59],[45,52,57,64],[48,55,60,64],[43,50,55,62]] },
+        ]
+      },
+      {
+        id: 'meditation', name: 'Meditation', color: '#6ee7b7',
+        tracks: [
+          { id: 'med1', title: 'Singing Bowls', bpm: 48, chords: [[48,55,60],[53,60,65],[48,55,60],[55,62,67]] },
+          { id: 'med2', title: 'Forest Sanctuary', bpm: 44, chords: [[50,57,62],[45,52,57],[50,57,62],[55,62,67]] },
+          { id: 'med3', title: 'Still Water', bpm: 46, chords: [[52,59,64],[48,55,60],[52,59,64],[57,64,69]] },
+        ]
+      }
+    ];
+
+    const COMPANION_SPECIES = [
+      { id: 'cat', name: 'Cat', emoji: '🐱', coats: [
+        { id: 'cream', name: 'Cream', main: '#f3e5d0', shade: '#d4b895', ear: '#e8a598' },
+        { id: 'calico', name: 'Ginger', main: '#e8a86b', shade: '#c47c3e', ear: '#f2b8a8' },
+        { id: 'slate', name: 'Slate', main: '#6c7585', shade: '#48505e', ear: '#c9a0a8' },
+        { id: 'ink', name: 'Midnight', main: '#2b2833', shade: '#19171f', ear: '#7c5d6b' },
+      ]},
+      { id: 'dog', name: 'Dog', emoji: '🐶', coats: [
+        { id: 'shiba', name: 'Shiba', main: '#e4a45e', shade: '#f7e6cf', ear: '#b87638' },
+        { id: 'cocoa', name: 'Cocoa', main: '#7a5442', shade: '#593b2d', ear: '#4a3025' },
+        { id: 'golden', name: 'Golden', main: '#e9c88a', shade: '#c9a25e', ear: '#b58e4c' },
+        { id: 'snow', name: 'Cloud', main: '#f2efe9', shade: '#d6d0c5', ear: '#c9b8a8' },
+      ]},
+      { id: 'rabbit', name: 'Rabbit', emoji: '🐰', coats: [
+        { id: 'milk', name: 'Milk', main: '#f7f1e8', shade: '#dfd4c5', ear: '#f0b6bd' },
+        { id: 'mocha', name: 'Mocha', main: '#b8987e', shade: '#8f725c', ear: '#d9a4a8' },
+        { id: 'mist', name: 'Mist', main: '#a5adba', shade: '#7d8696', ear: '#d6b2bc' },
+        { id: 'peach', name: 'Peach', main: '#f2cbb0', shade: '#d4a182', ear: '#f2a7a0' },
+      ]},
+      { id: 'hamster', name: 'Hamster', emoji: '🐹', coats: [
+        { id: 'honey', name: 'Honey', main: '#e8b679', shade: '#f7ebd9', ear: '#e5a3a3' },
+        { id: 'pebble', name: 'Pebble', main: '#9a9591', shade: '#dfd9d2', ear: '#cfa3a3' },
+        { id: 'cinnamon', name: 'Cinnamon', main: '#c98258', shade: '#f2decb', ear: '#d49a92' },
+        { id: 'butter', name: 'Butter', main: '#f2d9a2', shade: '#fff7e8', ear: '#ebb0b0' },
+      ]},
+      { id: 'owl', name: 'Owl', emoji: '🦉', coats: [
+        { id: 'barn', name: 'Tawny', main: '#a88462', shade: '#f0e1c9', ear: '#6b4e38' },
+        { id: 'snowy', name: 'Snowy', main: '#f2f0ec', shade: '#d0d4db', ear: '#8a8e99' },
+        { id: 'dusk', name: 'Dusk', main: '#5b5d78', shade: '#c7cad9', ear: '#3a3c52' },
+        { id: 'amber', name: 'Autumn', main: '#b8764f', shade: '#ebd2ba', ear: '#78482e' },
+      ]},
+    ];
+
+    const REWARD_ITEMS = [
+      { id: 'scene_aurora', type: 'scene', name: 'Aurora Observatory', desc: 'Glass-domed polar mountain scene', cost: 25, icon: '🌌' },
+      { id: 'scene_lanterns', type: 'scene', name: 'Sky Lantern Festival', desc: 'Ascending river valley lanterns', cost: 30, icon: '🏮' },
+      { id: 'lamp_crystal', type: 'lamp', name: 'Crystal Glow Lamp', desc: 'Ethereal amethyst desk lamp', cost: 15, icon: '🔮' },
+      { id: 'plant_terrarium', type: 'plant', name: 'Glowing Terrarium', desc: 'Glass moss jar with firefly glow', cost: 15, icon: '🌿' },
+      { id: 'fx_aurora', type: 'fx', name: 'Aurora Haze', desc: 'Soft emerald/violet room tint', cost: 20, icon: '✨' },
+      { id: 'fx_lantern', type: 'fx', name: 'Lantern Glow', desc: 'Warm golden bokeh shimmer', cost: 18, icon: '🪔' },
+      { id: 'acc_glasses', type: 'acc', name: 'Round Glasses', desc: 'Scholarly tiny spectacles', cost: 8, icon: '👓' },
+      { id: 'acc_scarf', type: 'acc', name: 'Cozy Scarf', desc: 'Warm knitted winter scarf', cost: 10, icon: '🧣' },
+      { id: 'acc_bowtie', type: 'acc', name: 'Tiny Bowtie', desc: 'Dapper café companion tie', cost: 8, icon: '🎀' },
+      { id: 'acc_flower', type: 'acc', name: 'Flower Crown', desc: 'Delicate sakura blossom wreath', cost: 12, icon: '🌸' },
+      { id: 'acc_headphones', type: 'acc', name: 'Mini Headphones', desc: 'Lo-fi listening headphones', cost: 12, icon: '🎧' },
+      { id: 'acc_wizard', type: 'acc', name: 'Wizard Hat', desc: 'Starry enchanted library hat', cost: 15, icon: '🧙' },
+      { id: 'acc_sleepy', type: 'acc', name: 'Sleepy Cap', desc: 'Cozy bedtime nightcap', cost: 10, icon: '😴' },
+    ];
+
+    const ACHIEVEMENTS = [
+      { id: 'first_light', name: 'First Light', desc: 'Complete your first focus session', icon: '🌅', check: s => s.sessions.filter(x => x.mode === 'focus').length >= 1 },
+      { id: 'three_sessions', name: 'Steady Rhythm', desc: 'Complete 3 focus sessions', icon: '🎵', check: s => s.sessions.filter(x => x.mode === 'focus').length >= 3 },
+      { id: 'five_hours', name: 'Deep Focus', desc: 'Study for 5 total hours', icon: '⏳', check: s => (s.sessions.reduce((a,b)=>a+b.durationMin,0) / 60) >= 5 },
+      { id: 'twentyfive_hours', name: 'Study Legend', desc: 'Study for 25 total hours', icon: '🏆', check: s => (s.sessions.reduce((a,b)=>a+b.durationMin,0) / 60) >= 25 },
+      { id: 'task_whisperer', name: 'Task Whisperer', desc: 'Complete 5 tasks', icon: '✅', check: s => s.tasks.filter(t => t.done).length >= 5 },
+      { id: 'streak_spark', name: 'Streak Spark', desc: 'Reach a 3-day study streak', icon: '🔥', check: s => Stats.computeStreaks(s.sessions).longest >= 3 },
+      { id: 'journal_keeper', name: 'Journal Keeper', desc: 'Write 3 journal entries', icon: '📔', check: s => s.journal.length >= 3 },
+      { id: 'zen_seeker', name: 'Zen Seeker', desc: 'Complete a breathing session', icon: '🧘', check: s => (s.rewards.zenSessions || 0) >= 1 },
+      { id: 'sound_alchemist', name: 'Sound Alchemist', desc: 'Save a custom sound preset', icon: '🎛', check: s => s.presets.some(p => !p.starter) },
+      { id: 'room_decorator', name: 'Room Decorator', desc: 'Personalise your room setup', icon: '🪔', check: s => s.room.lamp !== 'banker' || s.room.plant !== 'monstera' || s.room.fairyLights !== 'warm' },
+      { id: 'night_owl', name: 'Night Owl', desc: 'Finish a session after 10 PM', icon: '🦉', check: s => s.sessions.some(x => new Date(x.ts).getHours() >= 22) },
+      { id: 'early_bird', name: 'Early Bird', desc: 'Finish a session before 9 AM', icon: '🐦', check: s => s.sessions.some(x => new Date(x.ts).getHours() < 9) },
+    ];
+
+    /* =========================================================================
+       2. DEFAULT STATE & PERSISTENCE
+    ========================================================================= */
+    function defaultState() {
+      return {
+        sceneId: 'bedroom',
+        favorites: ['bedroom', 'tokyo_cafe', 'library'],
+        timeOfDay: 'auto', // auto | morning | afternoon | sunset | night
+        weather: 'default', // default | clear | drizzle | heavy_rain | thunder | snow | leaves | sakura | fireflies
+        lighting: 78,
+        room: {
+          desk: 'oak', // oak | walnut | studio | scholar
+          lamp: 'banker', // none | banker | ceramic | led | lantern | crystal
+          candle: 'jar', // none | pillar | trio | jar
+          plant: 'monstera', // none | monstera | pothos | bonsai | succulent | terrarium
+          bookshelf: 'classic', // minimal | classic | vinyl | trinkets
+          cup: 'coffee', // none | coffee | matcha | teapot | iced | cocoa
+          windowView: 'default', // default | rainy_city | snowy_pines | starry_mtns | ocean | sakura | autumn
+          fairyLights: 'warm', // none | warm | amber | pastel | cyber
+          specialFx: 'none', // none | bloom | dust | aurora | lantern
+        },
+        companion: {
+          enabled: true,
+          species: 'cat',
+          coat: 'cream',
+          name: 'Mochi',
+          accessory: 'none',
+          position: 'left', // left | right | sill
+        },
+        music: {
+          genreId: 'lofi',
+          trackId: 'lofi1',
+          volume: 55,
+          muted: false,
+          shuffle: false,
+          repeat: 'all', // off | all | one
+        },
+        ambient: {
+          master: 70,
+          syncWeather: false,
+          levels: { gentleRain: 40, fireplace: 0, heavyRain: 0, thunder: 0, ocean: 0, river: 0, forest: 0, birds: 0, wind: 0, keyboard: 0, cafe: 0, train: 0, white: 0, pink: 0, brown: 0 },
+        },
+        presets: [...STARTER_PRESETS],
+        timer: {
+          focusMin: 25,
+          shortMin: 5,
+          longMin: 15,
+          longInterval: 4,
+          autoBreak: true,
+          autoFocus: false,
+          chime: 'bell', // bell | chime | bowl | wood | none
+          dailyGoal: 6,
+          linkedTaskId: null,
+        },
+        subjects: [
+          { id: 'sub_math', name: 'Mathematics', color: '#7dd3fc' },
+          { id: 'sub_lit', name: 'Literature', color: '#f5b971' },
+          { id: 'sub_cs', name: 'Computer Science', color: '#b5a8e6' },
+          { id: 'sub_hist', name: 'History', color: '#f29f80' },
+          { id: 'sub_gen', name: 'General', color: '#95c5a8' },
+        ],
+        tasks: [
+          { id: 't1', title: 'Review lecture notes & key theorems', priority: 'high', subjectId: 'sub_math', deadline: '', done: false, pomos: 0, subtasks: [{ id: 'st1', text: 'Summarize chapter 3', done: false }] },
+          { id: 't2', title: 'Draft reading response essay', priority: 'medium', subjectId: 'sub_lit', deadline: '', done: false, pomos: 1, subtasks: [] },
+        ],
+        planner: {
+          events: [],
+          exams: [],
+          goals: [{ id: 'g1', text: 'Complete 2 deep focus blocks', done: false }],
+          remindersEnabled: true,
+        },
+        sessions: [], // { id, mode, durationMin, ts, taskTitle, subjectId }
+        journal: [], // { id, date, title, mood, goals, thoughts, achievements, gratitude, reflection }
+        rewards: {
+          stars: 12,
+          unlocked: [],
+          badges: [],
+          hideGamification: false,
+          zenSessions: 0,
+        },
+        prefs: {
+          graphics: 'high', // low | medium | high
+          batterySaver: false,
+          reducedMotion: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+          miniTasksOpen: true,
+          zenClock: true,
+          zenTimer: true,
+          zenMusic: true,
+          zenCompanion: true,
+        },
+        together: {
+          displayName: 'Scholar',
+          avatar: '🌙',
+          lastRoomCode: '',
+        }
+      };
+    }
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        const def = defaultState();
+        return {
+          ...def,
+          ...parsed,
+          room: { ...def.room, ...(parsed.room || {}) },
+          companion: { ...def.companion, ...(parsed.companion || {}) },
+          music: { ...def.music, ...(parsed.music || {}) },
+          ambient: { ...def.ambient, ...(parsed.ambient || {}), levels: { ...def.ambient.levels, ...((parsed.ambient && parsed.ambient.levels) || {}) } },
+          timer: { ...def.timer, ...(parsed.timer || {}) },
+          planner: { ...def.planner, ...(parsed.planner || {}) },
+          rewards: { ...def.rewards, ...(parsed.rewards || {}) },
+          prefs: { ...def.prefs, ...(parsed.prefs || {}) },
+          together: { ...def.together, ...(parsed.together || {}) },
+        };
+      } catch {
+        return defaultState();
+      }
+    }
+
+    let saveTimer = null;
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('localStorage save failed', e);
+      }
+      if (saveTimer) clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => Cloud.pushUserData(), 1200);
+    }
+
+    function toast(msg, duration = 2600) {
+      const layer = document.getElementById('toastLayer');
+      const el = document.createElement('div');
+      el.className = 'glass-strong rounded-full px-4 py-2 text-xs text-amber-50 border border-amber-200/30 shadow-lg pop-in';
+      el.textContent = msg;
+      layer.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-8px)';
+        el.style.transition = 'all 0.3s ease';
+        setTimeout(() => el.remove(), 320);
+      }, duration);
+    }
+
+    function confirmDialog(title, msg, onConfirm) {
+      const layer = document.getElementById('confirmLayer');
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMsg').textContent = msg;
+      layer.classList.remove('hidden');
+      layer.classList.add('flex');
+      const cleanup = () => { layer.classList.add('hidden'); layer.classList.remove('flex'); };
+      document.getElementById('confirmCancel').onclick = cleanup;
+      document.getElementById('confirmOk').onclick = () => { cleanup(); onConfirm(); };
+    }
+
+    function uid(prefix = 'id') {
+      return prefix + '_' + Math.random().toString(36).slice(2, 9);
+    }
+
+    /* =========================================================================
+       3. TIME OF DAY HELPER
+    ========================================================================= */
+    function getEffectiveTimeOfDay() {
+      if (state.timeOfDay !== 'auto') return state.timeOfDay;
+      const h = new Date().getHours();
+      if (h >= 5 && h < 11) return 'morning';
+      if (h >= 11 && h < 17) return 'afternoon';
+      if (h >= 17 && h < 20) return 'sunset';
+      return 'night';
+    }
+
+    function getSkyPalette(tod) {
+      switch (tod) {
+        case 'morning':
+          return { top: '#5e88b8', mid: '#c6b4d1', bot: '#f7c9a1', glow: '#ffe0b3', star: 0, sunY: 0.42, ambientTint: 'rgba(255,220,185,0.06)' };
+        case 'afternoon':
+          return { top: '#3c78b4', mid: '#7eb2dd', bot: '#d7eaf5', glow: '#fff2cc', star: 0, sunY: 0.22, ambientTint: 'rgba(255,248,230,0.04)' };
+        case 'sunset':
+          return { top: '#2b2452', mid: '#a84f6e', bot: '#f59c64', glow: '#ffd080', star: 0.25, sunY: 0.62, ambientTint: 'rgba(255,140,85,0.10)' };
+        default:
+          return { top: '#0c0d1f', mid: '#1a1f3d', bot: '#2f294a', glow: '#a9b8e8', star: 1, sunY: 0.24, ambientTint: 'rgba(20,25,60,0.22)' };
+      }
+    }
+
+    /* =========================================================================
+       4. WEB AUDIO ENGINE (Music Synth + 15-Channel Ambient Mixer + Chimes)
+    ========================================================================= */
+    const AudioEngine = (() => {
+      let ctx = null;
+      let masterGain = null;
+      let musicGain = null;
+      let ambientGain = null;
+      let reverbNode = null;
+      let analyser = null;
+      let noiseBuffer = null;
+      let pinkBuffer = null;
+      let brownBuffer = null;
+      let unlocked = false;
+
+      function createImpulseResponse(audioCtx, duration = 2.6, decay = 2.2) {
+        const rate = audioCtx.sampleRate;
+        const length = rate * duration;
+        const impulse = audioCtx.createBuffer(2, length, rate);
+        for (let ch = 0; ch < 2; ch++) {
+          const data = impulse.getChannelData(ch);
+          for (let i = 0; i < length; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+          }
+        }
+        return impulse;
+      }
+
+      function createNoiseBuffers(audioCtx) {
+        const len = audioCtx.sampleRate * 4;
+        // White
+        noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const wd = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < len; i++) wd[i] = Math.random() * 2 - 1;
+        // Pink (Paul Kellet)
+        pinkBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const pd = pinkBuffer.getChannelData(0);
+        let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+        for (let i = 0; i < len; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.99886*b0 + white*0.0555179;
+          b1 = 0.99332*b1 + white*0.0750759;
+          b2 = 0.96900*b2 + white*0.1538520;
+          b3 = 0.86650*b3 + white*0.3104856;
+          b4 = 0.55000*b4 + white*0.5329522;
+          b5 = -0.7616*b5 - white*0.0168980;
+          pd[i] = (b0+b1+b2+b3+b4+b5+b6+white*0.5362) * 0.08;
+          b6 = white * 0.115926;
+        }
+        // Brown
+        brownBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const bd = brownBuffer.getChannelData(0);
+        let last = 0;
+        for (let i = 0; i < len; i++) {
+          const white = Math.random() * 2 - 1;
+          bd[i] = (last + 0.02 * white) / 1.02;
+          last = bd[i];
+          bd[i] *= 2.8;
+        }
+      }
+
+      function ensure() {
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          ctx = new AC();
+          const comp = ctx.createDynamicsCompressor();
+          comp.threshold.value = -16;
+          comp.ratio.value = 3;
+          masterGain = ctx.createGain();
+          masterGain.gain.value = 0.85;
+          analyser = ctx.createAnalyser();
+          analyser.fftSize = 64;
+          musicGain = ctx.createGain();
+          musicGain.gain.value = state.music.muted ? 0 : (state.music.volume / 100) * 0.65;
+          ambientGain = ctx.createGain();
+          ambientGain.gain.value = state.ambient.master / 100;
+
+          reverbNode = ctx.createConvolver();
+          reverbNode.buffer = createImpulseResponse(ctx);
+          const reverbWet = ctx.createGain();
+          reverbWet.gain.value = 0.28;
+
+          musicGain.connect(comp);
+          musicGain.connect(reverbNode);
+          reverbNode.connect(reverbWet);
+          reverbWet.connect(comp);
+          ambientGain.connect(comp);
+          comp.connect(analyser);
+          analyser.connect(masterGain);
+          masterGain.connect(ctx.destination);
+
+          createNoiseBuffers(ctx);
+        }
+        if (ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+        unlocked = true;
+        return ctx;
+      }
+
+      function midiToFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+      function playChime(type = 'bell') {
+        if (type === 'none') return;
+        const c = ensure();
+        if (!c) return;
+        const now = c.currentTime;
+        const playTone = (freq, dur, vol, oscType = 'sine', delay = 0) => {
+          const o = c.createOscillator();
+          const g = c.createGain();
+          o.type = oscType;
+          o.frequency.setValueAtTime(freq, now + delay);
+          g.gain.setValueAtTime(0.0001, now + delay);
+          g.gain.exponentialRampToValueAtTime(vol, now + delay + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + delay + dur);
+          o.connect(g);
+          g.connect(masterGain);
+          o.start(now + delay);
+          o.stop(now + delay + dur + 0.05);
+        };
+        if (type === 'bell') { playTone(523.25, 1.8, 0.16); playTone(783.99, 1.4, 0.08, 'sine', 0.08); }
+        else if (type === 'chime') { playTone(659.25, 1.2, 0.12); playTone(880, 1.5, 0.1, 'triangle', 0.16); playTone(1046.5, 1.8, 0.08, 'sine', 0.3); }
+        else if (type === 'bowl') { playTone(216, 4.2, 0.18); playTone(217.6, 3.8, 0.09); playTone(432, 3.0, 0.05); }
+        else if (type === 'wood') { playTone(420, 0.12, 0.2, 'triangle'); }
+      }
+
+      function playCompanionChirp(species) {
+        if (state.music.muted) return;
+        const c = ensure();
+        if (!c) return;
+        const now = c.currentTime;
+        const o = c.createOscillator();
+        const g = c.createGain();
+        if (species === 'owl') {
+          o.type = 'sine';
+          o.frequency.setValueAtTime(420, now);
+          o.frequency.exponentialRampToValueAtTime(340, now + 0.22);
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.exponentialRampToValueAtTime(0.08, now + 0.04);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+        } else {
+          o.type = 'sine';
+          const base = species === 'cat' ? 560 : species === 'dog' ? 380 : 680;
+          o.frequency.setValueAtTime(base, now);
+          o.frequency.exponentialRampToValueAtTime(base * 1.35, now + 0.09);
+          o.frequency.exponentialRampToValueAtTime(base * 1.1, now + 0.16);
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.exponentialRampToValueAtTime(0.06, now + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+        }
+        o.connect(g);
+        g.connect(masterGain);
+        o.start(now);
+        o.stop(now + 0.3);
+      }
+
+      return {
+        ensure, midiToFreq, playChime, playCompanionChirp,
+        get ctx() { return ctx; },
+        get musicGain() { return musicGain; },
+        get ambientGain() { return ambientGain; },
+        get analyser() { return analyser; },
+        get noiseBuffer() { return noiseBuffer; },
+        get pinkBuffer() { return pinkBuffer; },
+        get brownBuffer() { return brownBuffer; },
+      };
+    })();
+
+    /* Live Music Synthesizer (8 Genres × 3 Tracks) */
+    const Music = (() => {
+      let playing = false;
+      let stepTimer = null;
+      let step = 0;
+      let elapsedSec = 0;
+      let elapsedTimer = null;
+
+      function getCurrentGenre() {
+        return MUSIC_GENRES.find(g => g.id === state.music.genreId) || MUSIC_GENRES[0];
+      }
+      function getCurrentTrack() {
+        const g = getCurrentGenre();
+        return g.tracks.find(t => t.id === state.music.trackId) || g.tracks[0];
+      }
+
+      function triggerChord(genreId, chord, beatDur) {
+        const c = AudioEngine.ctx;
+        const dest = AudioEngine.musicGain;
+        if (!c || !dest) return;
+        const now = c.currentTime;
+
+        chord.forEach((midi, idx) => {
+          const freq = AudioEngine.midiToFreq(midi);
+          const osc = c.createOscillator();
+          const filter = c.createBiquadFilter();
+          const g = c.createGain();
+          filter.type = 'lowpass';
+
+          if (genreId === 'lofi') {
+            osc.type = 'triangle';
+            filter.frequency.value = 950;
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.exponentialRampToValueAtTime(0.055, now + 0.04);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + beatDur * 3.4);
+          } else if (genreId === 'jazz') {
+            osc.type = 'sine';
+            filter.frequency.value = 1300;
+            const swingDelay = idx * 0.025;
+            g.gain.setValueAtTime(0.0001, now + swingDelay);
+            g.gain.exponentialRampToValueAtTime(0.06, now + swingDelay + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + swingDelay + beatDur * 1.9);
+          } else if (genreId === 'piano' || genreId === 'classical') {
+            osc.type = 'triangle';
+            filter.frequency.value = 1800;
+            const arp = idx * (beatDur * 0.45);
+            g.gain.setValueAtTime(0.0001, now + arp);
+            g.gain.exponentialRampToValueAtTime(0.065, now + arp + 0.03);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + arp + beatDur * 2.8);
+          } else if (genreId === 'electronic' || genreId === 'synthwave') {
+            osc.type = genreId === 'synthwave' ? 'sawtooth' : 'sine';
+            filter.frequency.setValueAtTime(genreId === 'synthwave' ? 600 : 1100, now);
+            filter.frequency.exponentialRampToValueAtTime(genreId === 'synthwave' ? 1800 : 600, now + beatDur * 2.2);
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.exponentialRampToValueAtTime(genreId === 'synthwave' ? 0.026 : 0.05, now + 0.18);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + beatDur * 3.6);
+          } else if (genreId === 'acoustic') {
+            osc.type = 'triangle';
+            filter.frequency.value = 1600;
+            const pluck = idx * (beatDur * 0.32);
+            g.gain.setValueAtTime(0.0001, now + pluck);
+            g.gain.exponentialRampToValueAtTime(0.075, now + pluck + 0.01);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + pluck + beatDur * 1.8);
+          } else {
+            // meditation singing bowls
+            osc.type = 'sine';
+            filter.frequency.value = 800;
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.exponentialRampToValueAtTime(0.05, now + 0.8);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + beatDur * 4.2);
+          }
+
+          osc.frequency.setValueAtTime(freq, now);
+          osc.connect(filter);
+          filter.connect(g);
+          g.connect(dest);
+          osc.start(now);
+          osc.stop(now + beatDur * 4.5);
+        });
+
+        // Soft kick/bass on lofi/jazz/synthwave/electronic
+        if (['lofi','jazz','electronic','synthwave'].includes(genreId)) {
+          const bass = c.createOscillator();
+          const bg = c.createGain();
+          bass.type = 'sine';
+          const root = AudioEngine.midiToFreq(chord[0] - 12);
+          bass.frequency.setValueAtTime(root, now);
+          bg.gain.setValueAtTime(0.0001, now);
+          bg.gain.exponentialRampToValueAtTime(0.11, now + 0.03);
+          bg.gain.exponentialRampToValueAtTime(0.0001, now + beatDur * 2.5);
+          bass.connect(bg);
+          bg.connect(dest);
+          bass.start(now);
+          bass.stop(now + beatDur * 2.6);
+        }
+      }
+
+      function triggerSoftPerc(genreId) {
+        const c = AudioEngine.ctx;
+        const dest = AudioEngine.musicGain;
+        if (!c || !dest) return;
+        const now = c.currentTime;
+        if (genreId === 'lofi' || genreId === 'synthwave' || genreId === 'electronic') {
+          const o = c.createOscillator();
+          const g = c.createGain();
+          o.type = 'sine';
+          o.frequency.setValueAtTime(115, now);
+          o.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+          g.gain.setValueAtTime(0.12, now);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+          o.connect(g);
+          g.connect(dest);
+          o.start(now);
+          o.stop(now + 0.2);
+        }
+      }
+
+      function scheduleNext() {
+        if (!playing) return;
+        const g = getCurrentGenre();
+        const t = getCurrentTrack();
+        const beatMs = (60 / t.bpm) * 1000;
+        const chordIdx = Math.floor(step / 4) % t.chords.length;
+        if (step % 4 === 0) triggerChord(g.id, t.chords[chordIdx], beatMs / 1000);
+        if (step % 2 === 0 && ['lofi','synthwave','electronic'].includes(g.id)) triggerSoftPerc(g.id);
+        step++;
+        stepTimer = setTimeout(scheduleNext, beatMs);
+      }
+
+      function start() {
+        AudioEngine.ensure();
+        if (playing) return;
+        playing = true;
+        step = 0;
+        scheduleNext();
+        if (!elapsedTimer) {
+          elapsedTimer = setInterval(() => {
+            if (!playing) return;
+            elapsedSec++;
+            const el = document.getElementById('musicElapsed');
+            if (el) el.textContent = formatSec(elapsedSec);
+          }, 1000);
+        }
+        updateUI();
+      }
+
+      function pause() {
+        playing = false;
+        if (stepTimer) clearTimeout(stepTimer);
+        stepTimer = null;
+        updateUI();
+      }
+
+      function togglePlay() {
+        if (playing) pause(); else start();
+      }
+
+      function setTrack(genreId, trackId) {
+        state.music.genreId = genreId;
+        state.music.trackId = trackId;
+        elapsedSec = 0;
+        step = 0;
+        saveState();
+        if (playing) { pause(); start(); } else updateUI();
+        if (UI.activePanel === 'music') UI.renderPanel('music');
+      }
+
+      function next(dir = 1) {
+        const g = getCurrentGenre();
+        if (state.music.shuffle) {
+          const allG = MUSIC_GENRES[Math.floor(Math.random() * MUSIC_GENRES.length)];
+          const allT = allG.tracks[Math.floor(Math.random() * allG.tracks.length)];
+          setTrack(allG.id, allT.id);
+          return;
+        }
+        let idx = g.tracks.findIndex(t => t.id === state.music.trackId);
+        idx = (idx + dir + g.tracks.length) % g.tracks.length;
+        setTrack(g.id, g.tracks[idx].id);
+      }
+
+      function setVolume(v) {
+        state.music.volume = Number(v);
+        state.music.muted = state.music.volume === 0;
+        if (AudioEngine.musicGain && AudioEngine.ctx) {
+          AudioEngine.musicGain.gain.setTargetAtTime(state.music.muted ? 0 : (state.music.volume / 100) * 0.65, AudioEngine.ctx.currentTime, 0.05);
+        }
+        saveState();
+      }
+
+      function toggleMute() {
+        state.music.muted = !state.music.muted;
+        if (AudioEngine.musicGain && AudioEngine.ctx) {
+          AudioEngine.musicGain.gain.setTargetAtTime(state.music.muted ? 0 : (state.music.volume / 100) * 0.65, AudioEngine.ctx.currentTime, 0.05);
+        }
+        saveState();
+        updateUI();
+        if (UI.activePanel === 'music') UI.renderPanel('music');
+      }
+
+      function updateUI() {
+        const t = getCurrentTrack();
+        const iconPath = playing ? '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>' : '<path d="M8 5v14l11-7z"/>';
+        const dIcon = document.getElementById('dockMusicIcon');
+        if (dIcon) dIcon.innerHTML = iconPath;
+        const pIcon = document.getElementById('panelMusicIcon');
+        if (pIcon) pIcon.innerHTML = iconPath;
+        const peek = document.getElementById('dockTrackPeek');
+        if (peek) peek.textContent = t.title;
+        const zMusic = document.getElementById('zenMusicText');
+        if (zMusic) zMusic.textContent = t.title + (playing ? '' : ' (Paused)');
+      }
+
+      return {
+        start, pause, togglePlay, setTrack, next, setVolume, toggleMute, updateUI,
+        getCurrentGenre, getCurrentTrack,
+        get isPlaying() { return playing; },
+        get elapsedSec() { return elapsedSec; },
+      };
+    })();
+
+    /* 15-Channel Ambient Sound Mixer */
+    const Ambient = (() => {
+      const nodes = {}; // id -> { gain, stop }
+      let eventIntervals = {};
+
+      function createLoop(type, filterType, freq, q = 1) {
+        const c = AudioEngine.ensure();
+        if (!c) return null;
+        const src = c.createBufferSource();
+        src.buffer = type === 'pink' ? AudioEngine.pinkBuffer : type === 'brown' ? AudioEngine.brownBuffer : AudioEngine.noiseBuffer;
+        src.loop = true;
+        const filter = c.createBiquadFilter();
+        filter.type = filterType;
+        filter.frequency.value = freq;
+        filter.Q.value = q;
+        const gain = c.createGain();
+        gain.gain.value = 0;
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(AudioEngine.ambientGain);
+        src.start();
+        return { gain, src, filter };
+      }
+
+      function ensureChannel(id) {
+        if (nodes[id]) return nodes[id];
+        const c = AudioEngine.ensure();
+        if (!c) return null;
+        if (id === 'white') nodes[id] = createLoop('white', 'lowpass', 9000, 0.7);
+        else if (id === 'pink') nodes[id] = createLoop('pink', 'lowpass', 6000, 0.7);
+        else if (id === 'brown') nodes[id] = createLoop('brown', 'lowpass', 450, 0.7);
+        else if (id === 'gentleRain') nodes[id] = createLoop('pink', 'bandpass', 1800, 0.6);
+        else if (id === 'heavyRain') nodes[id] = createLoop('white', 'bandpass', 1200, 0.45);
+        else if (id === 'wind') {
+          const n = createLoop('pink', 'bandpass', 380, 1.8);
+          const lfo = c.createOscillator();
+          const lg = c.createGain();
+          lfo.frequency.value = 0.08;
+          lg.gain.value = 180;
+          lfo.connect(lg);
+          lg.connect(n.filter.frequency);
+          lfo.start();
+          nodes[id] = n;
+        }
+        else if (id === 'ocean') {
+          const n = createLoop('brown', 'lowpass', 520, 0.8);
+          const lfo = c.createOscillator();
+          const lg = c.createGain();
+          lfo.frequency.value = 0.11;
+          lg.gain.value = 260;
+          lfo.connect(lg);
+          lg.connect(n.filter.frequency);
+          lfo.start();
+          nodes[id] = n;
+        }
+        else if (id === 'river') {
+          const n = createLoop('pink', 'bandpass', 900, 1.2);
+          const lfo = c.createOscillator();
+          const lg = c.createGain();
+          lfo.frequency.value = 0.45;
+          lg.gain.value = 220;
+          lfo.connect(lg);
+          lg.connect(n.filter.frequency);
+          lfo.start();
+          nodes[id] = n;
+        }
+        else if (id === 'fireplace') {
+          nodes[id] = createLoop('brown', 'lowpass', 340, 0.9);
+          eventIntervals[id] = setInterval(() => {
+            const lvl = state.ambient.levels.fireplace || 0;
+            if (lvl <= 0 || !AudioEngine.ctx) return;
+            if (Math.random() < 0.42) {
+              const o = AudioEngine.ctx.createOscillator();
+              const g = AudioEngine.ctx.createGain();
+              o.type = 'square';
+              o.frequency.value = 1200 + Math.random() * 1800;
+              g.gain.setValueAtTime(0.018 * (lvl / 100), AudioEngine.ctx.currentTime);
+              g.gain.exponentialRampToValueAtTime(0.0001, AudioEngine.ctx.currentTime + 0.025);
+              o.connect(g);
+              g.connect(AudioEngine.ambientGain);
+              o.start();
+              o.stop(AudioEngine.ctx.currentTime + 0.03);
+            }
+          }, 180);
+        }
+        else if (id === 'thunder') {
+          nodes[id] = createLoop('brown', 'lowpass', 180, 0.7);
+          eventIntervals[id] = setInterval(() => {
+            const lvl = state.ambient.levels.thunder || 0;
+            if (lvl <= 0 || !AudioEngine.ctx) return;
+            if (Math.random() < 0.08) {
+              const src = AudioEngine.ctx.createBufferSource();
+              src.buffer = AudioEngine.brownBuffer;
+              const f = AudioEngine.ctx.createBiquadFilter();
+              f.type = 'lowpass';
+              f.frequency.value = 140;
+              const g = AudioEngine.ctx.createGain();
+              const now = AudioEngine.ctx.currentTime;
+              g.gain.setValueAtTime(0.0001, now);
+              g.gain.exponentialRampToValueAtTime(0.45 * (lvl / 100), now + 0.4);
+              g.gain.exponentialRampToValueAtTime(0.0001, now + 4.0);
+              src.connect(f); f.connect(g); g.connect(AudioEngine.ambientGain);
+              src.start(now); src.stop(now + 4.2);
+            }
+          }, 2200);
+        }
+        else if (id === 'forest') nodes[id] = createLoop('pink', 'bandpass', 650, 0.7);
+        else if (id === 'birds') {
+          const g = c.createGain(); g.gain.value = 0; g.connect(AudioEngine.ambientGain);
+          nodes[id] = { gain: g };
+          eventIntervals[id] = setInterval(() => {
+            const lvl = state.ambient.levels.birds || 0;
+            if (lvl <= 0 || !AudioEngine.ctx) return;
+            if (Math.random() < 0.28) {
+              const o = AudioEngine.ctx.createOscillator();
+              const cg = AudioEngine.ctx.createGain();
+              const now = AudioEngine.ctx.currentTime;
+              const base = 2200 + Math.random() * 1400;
+              o.type = 'sine';
+              o.frequency.setValueAtTime(base, now);
+              o.frequency.exponentialRampToValueAtTime(base * 1.35, now + 0.08);
+              o.frequency.exponentialRampToValueAtTime(base * 0.9, now + 0.16);
+              cg.gain.setValueAtTime(0.0001, now);
+              cg.gain.exponentialRampToValueAtTime(0.03 * (lvl / 100), now + 0.02);
+              cg.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+              o.connect(cg); cg.connect(AudioEngine.ambientGain);
+              o.start(now); o.stop(now + 0.2);
+            }
+          }, 1100);
+        }
+        else if (id === 'keyboard') {
+          const g = c.createGain(); g.gain.value = 0; g.connect(AudioEngine.ambientGain);
+          nodes[id] = { gain: g };
+          eventIntervals[id] = setInterval(() => {
+            const lvl = state.ambient.levels.keyboard || 0;
+            if (lvl <= 0 || !AudioEngine.ctx) return;
+            if (Math.random() < 0.55) {
+              const o = AudioEngine.ctx.createOscillator();
+              const kg = AudioEngine.ctx.createGain();
+              const now = AudioEngine.ctx.currentTime;
+              o.type = 'triangle';
+              o.frequency.setValueAtTime(160 + Math.random() * 110, now);
+              o.frequency.exponentialRampToValueAtTime(75, now + 0.03);
+              kg.gain.setValueAtTime(0.055 * (lvl / 100), now);
+              kg.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
+              o.connect(kg); kg.connect(AudioEngine.ambientGain);
+              o.start(now); o.stop(now + 0.045);
+            }
+          }, 170);
+        }
+        else if (id === 'cafe') nodes[id] = createLoop('pink', 'bandpass', 540, 0.9);
+        else if (id === 'train') {
+          const n = createLoop('brown', 'lowpass', 240, 0.8);
+          nodes[id] = n;
+          eventIntervals[id] = setInterval(() => {
+            const lvl = state.ambient.levels.train || 0;
+            if (lvl <= 0 || !AudioEngine.ctx) return;
+            const now = AudioEngine.ctx.currentTime;
+            [0, 0.22].forEach(offset => {
+              const o = AudioEngine.ctx.createOscillator();
+              const tg = AudioEngine.ctx.createGain();
+              o.type = 'sine';
+              o.frequency.setValueAtTime(72, now + offset);
+              o.frequency.exponentialRampToValueAtTime(40, now + offset + 0.09);
+              tg.gain.setValueAtTime(0.08 * (lvl / 100), now + offset);
+              tg.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.11);
+              o.connect(tg); tg.connect(AudioEngine.ambientGain);
+              o.start(now + offset); o.stop(now + offset + 0.12);
+            });
+          }, 1600);
+        }
+        return nodes[id];
+      }
+
+      function setLevel(id, val) {
+        val = Number(val);
+        state.ambient.levels[id] = val;
+        if (val > 0 || nodes[id]) {
+          const n = ensureChannel(id);
+          if (n && AudioEngine.ctx) {
+            const scale = id === 'white' ? 0.09 : id === 'pink' ? 0.22 : id === 'brown' ? 0.3 : 0.34;
+            n.gain.gain.setTargetAtTime((val / 100) * scale, AudioEngine.ctx.currentTime, 0.08);
+          }
+        }
+        saveState();
+      }
+
+      function setMaster(val) {
+        state.ambient.master = Number(val);
+        if (AudioEngine.ambientGain && AudioEngine.ctx) {
+          AudioEngine.ambientGain.gain.setTargetAtTime(state.ambient.master / 100, AudioEngine.ctx.currentTime, 0.06);
+        }
+        saveState();
+      }
+
+      function resetAll() {
+        AMBIENT_CHANNELS.forEach(ch => setLevel(ch.id, 0));
+        if (UI.activePanel === 'mixer') UI.renderPanel('mixer');
+        toast('All ambient sounds muted');
+      }
+
+      function applyPreset(preset) {
+        AMBIENT_CHANNELS.forEach(ch => setLevel(ch.id, preset.levels[ch.id] || 0));
+        if (UI.activePanel === 'mixer') UI.renderPanel('mixer');
+        toast('Loaded "' + preset.name + '"');
+      }
+
+      function savePreset(name) {
+        const clean = name.trim();
+        if (!clean) return;
+        const levels = {};
+        AMBIENT_CHANNELS.forEach(ch => { if (state.ambient.levels[ch.id] > 0) levels[ch.id] = state.ambient.levels[ch.id]; });
+        if (Object.keys(levels).length === 0) { toast('Turn up at least one sound first'); return; }
+        state.presets.push({ id: uid('pre'), name: clean, starter: false, levels });
+        saveState();
+        Rewards.checkAchievements();
+        if (UI.activePanel === 'mixer') UI.renderPanel('mixer');
+        toast('Saved preset "' + clean + '"');
+      }
+
+      function deletePreset(id) {
+        state.presets = state.presets.filter(p => p.id !== id);
+        saveState();
+        if (UI.activePanel === 'mixer') UI.renderPanel('mixer');
+      }
+
+      return { setLevel, setMaster, resetAll, applyPreset, savePreset, deletePreset };
+    })();
+
+    /* =========================================================================
+       5. POMODORO & STOPWATCH ENGINE (Timestamp-accurate)
+    ========================================================================= */
+    const Pomodoro = (() => {
+      let mode = 'focus'; // focus | short | long | stopwatch
+      let running = false;
+      let endTs = 0;
+      let remainingMs = state.timer.focusMin * 60000;
+      let stopwatchStart = 0;
+      let stopwatchAccum = 0;
+      let completedFocusCount = 0;
+      let tickInterval = null;
+
+      function getModeDurationMs(m) {
+        if (m === 'focus') return state.timer.focusMin * 60000;
+        if (m === 'short') return state.timer.shortMin * 60000;
+        if (m === 'long') return state.timer.longMin * 60000;
+        return 0;
+      }
+
+      function setMode(m) {
+        pause();
+        mode = m;
+        if (m === 'stopwatch') { stopwatchAccum = 0; remainingMs = 0; }
+        else remainingMs = getModeDurationMs(m);
+        updateDisplays();
+        if (UI.activePanel === 'timer') UI.renderPanel('timer');
+      }
+
+      function start() {
+        if (running) return;
+        AudioEngine.ensure();
+        running = true;
+        if (mode === 'stopwatch') stopwatchStart = Date.now();
+        else endTs = Date.now() + remainingMs;
+        tickInterval = setInterval(tick, 250);
+        updateDisplays();
+      }
+
+      function pause() {
+        if (!running) return;
+        if (mode === 'stopwatch') stopwatchAccum += Date.now() - stopwatchStart;
+        else remainingMs = Math.max(0, endTs - Date.now());
+        running = false;
+        if (tickInterval) clearInterval(tickInterval);
+        tickInterval = null;
+        updateDisplays();
+      }
+
+      function toggle() { if (running) pause(); else start(); }
+
+      function reset() {
+        pause();
+        if (mode === 'stopwatch') stopwatchAccum = 0;
+        else remainingMs = getModeDurationMs(mode);
+        document.title = 'Lo-Fi Study Room';
+        updateDisplays();
+      }
+
+      function completeSession() {
+        const durMin = mode === 'focus' ? state.timer.focusMin : mode === 'short' ? state.timer.shortMin : state.timer.longMin;
+        const linked = state.tasks.find(t => t.id === state.timer.linkedTaskId);
+        state.sessions.push({
+          id: uid('ses'),
+          mode,
+          durationMin: durMin,
+          ts: Date.now(),
+          taskTitle: linked ? linked.title : '',
+          subjectId: linked ? linked.subjectId : 'sub_gen',
+        });
+        if (mode === 'focus') {
+          completedFocusCount++;
+          if (linked) linked.pomos = (linked.pomos || 0) + 1;
+          Rewards.addStars(Math.max(2, Math.round(durMin / 5)), 'Focus session completed');
+        }
+        saveState();
+        Rewards.checkAchievements();
+        AudioEngine.playChime(state.timer.chime);
+
+        if ('Notification' in window && Notification.permission === 'granted') {
+          new Notification('Lo-Fi Study Room', { body: mode === 'focus' ? 'Focus session complete! Time for a gentle break.' : 'Break finished! Ready to focus?' });
+        }
+        toast(mode === 'focus' ? 'Focus session complete! +Stars' : 'Break complete! Welcome back');
+
+        // Transition
+        if (mode === 'focus') {
+          const nextM = (completedFocusCount % state.timer.longInterval === 0) ? 'long' : 'short';
+          setMode(nextM);
+          if (state.timer.autoBreak) start();
+        } else {
+          setMode('focus');
+          if (state.timer.autoFocus) start();
+        }
+      }
+
+      function tick() {
+        if (!running) return;
+        if (mode === 'stopwatch') {
+          updateDisplays();
+          return;
+        }
+        remainingMs = Math.max(0, endTs - Date.now());
+        updateDisplays();
+        if (remainingMs <= 0) {
+          pause();
+          completeSession();
+        }
+      }
+
+      function getCurrentDisplayStr() {
+        let ms = mode === 'stopwatch'
+          ? (running ? stopwatchAccum + (Date.now() - stopwatchStart) : stopwatchAccum)
+          : remainingMs;
+        const totalSec = Math.ceil(ms / 1000);
+        const m = Math.floor(totalSec / 60);
+        const s = totalSec % 60;
+        return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+      }
+
+      function updateDisplays() {
+        const str = getCurrentDisplayStr();
+        const modeLabel = mode === 'focus' ? 'Focus' : mode === 'short' ? 'Short Break' : mode === 'long' ? 'Long Break' : 'Stopwatch';
+        const topTime = document.getElementById('topTimerTime');
+        const topMode = document.getElementById('topTimerMode');
+        const topIcon = document.getElementById('topTimerPlayIcon');
+        const topDot = document.getElementById('topTimerDot');
+        if (topTime) topTime.textContent = str;
+        if (topMode) topMode.textContent = modeLabel;
+        if (topIcon) topIcon.innerHTML = running ? '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>' : '<path d="M8 5v14l11-7z"/>';
+        if (topDot) topDot.className = running ? 'w-2 h-2 rounded-full bg-emerald-300 animate-pulse' : 'w-2 h-2 rounded-full bg-amber-300/70';
+
+        const pTime = document.getElementById('panelTimerDigits');
+        if (pTime) pTime.textContent = str;
+        const zTime = document.getElementById('zenTimerText');
+        const zMode = document.getElementById('zenTimerMode');
+        if (zTime) zTime.textContent = str;
+        if (zMode) zMode.textContent = modeLabel;
+
+        if (running) document.title = str + ' · ' + modeLabel + ' — Lo-Fi Study Room';
+      }
+
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && running) tick(); });
+
+      return {
+        setMode, start, pause, toggle, reset, completeSession, updateDisplays,
+        get mode() { return mode; },
+        get isRunning() { return running; },
+        get currentStr() { return getCurrentDisplayStr(); },
+      };
+    })();
+
+    /* =========================================================================
+       6. REWARDS & STATS HELPERS
+    ========================================================================= */
+    const Rewards = {
+      addStars(amount, reason = '') {
+        state.rewards.stars = (state.rewards.stars || 0) + amount;
+        document.getElementById('starsCount').textContent = state.rewards.stars;
+        saveState();
+        if (reason && !state.rewards.hideGamification) toast(`+${amount} ★ · ${reason}`);
+      },
+      unlock(itemId) {
+        const item = REWARD_ITEMS.find(i => i.id === itemId);
+        if (!item || state.rewards.unlocked.includes(itemId)) return;
+        if (state.rewards.stars < item.cost) { toast('Not enough Focus Stars yet'); return; }
+        state.rewards.stars -= item.cost;
+        state.rewards.unlocked.push(itemId);
+        document.getElementById('starsCount').textContent = state.rewards.stars;
+        saveState();
+        AudioEngine.playChime('chime');
+        toast(`Unlocked ${item.name}!`);
+        UI.openModal('rewards');
+      },
+      checkAchievements() {
+        ACHIEVEMENTS.forEach(a => {
+          if (!state.rewards.badges.includes(a.id) && a.check(state)) {
+            state.rewards.badges.push(a.id);
+            state.rewards.stars += 5;
+            if (!state.rewards.hideGamification) toast(`Achievement Unlocked: ${a.icon} ${a.name} (+5★)`, 3400);
+          }
+        });
+        document.getElementById('starsCount').textContent = state.rewards.stars;
+        saveState();
+      },
+      isUnlocked(itemId) { return state.rewards.unlocked.includes(itemId); }
+    };
+
+    const Stats = {
+      computeStreaks(sessions) {
+        const days = new Set(sessions.filter(s => s.mode === 'focus').map(s => new Date(s.ts).toISOString().slice(0, 10)));
+        if (days.size === 0) return { current: 0, longest: 0 };
+        const sorted = Array.from(days).sort();
+        let longest = 1, run = 1;
+        for (let i = 1; i < sorted.length; i++) {
+          const prev = new Date(sorted[i - 1]);
+          const cur = new Date(sorted[i]);
+          const diff = Math.round((cur - prev) / 86400000);
+          if (diff === 1) { run++; longest = Math.max(longest, run); }
+          else run = 1;
+        }
+        const today = new Date().toISOString().slice(0, 10);
+        const yest = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+        let current = 0;
+        let ptr = days.has(today) ? today : days.has(yest) ? yest : null;
+        while (ptr && days.has(ptr)) {
+          current++;
+          const d = new Date(ptr);
+          d.setDate(d.getDate() - 1);
+          ptr = d.toISOString().slice(0, 10);
+        }
+        return { current, longest };
+      },
+      getTodaySessions() {
+        const today = new Date().toISOString().slice(0, 10);
+        return state.sessions.filter(s => s.mode === 'focus' && new Date(s.ts).toISOString().slice(0, 10) === today).length;
+      }
+    };
+
+    /* =========================================================================
+       7. FIREBASE AUTH, SYNC & STUDY TOGETHER
+    ========================================================================= */
+    const Cloud = (() => {
+      let app = null, auth = null, db = null, user = null, available = false;
+      let appId = typeof __app_id !== 'undefined' ? __app_id : 'lofi-study-room';
+      let roomUnsub = null, msgsUnsub = null, activeRoomCode = null;
+
+      async function init() {
+        try {
+          if (typeof __firebase_config === 'undefined') { updateSyncDot(); return; }
+          const cfg = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+          const [appSdk, authSdk, firestoreSdk] = await Promise.all([
+            import(/* @vite-ignore */ 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
+            import(/* @vite-ignore */ 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js'),
+            import(/* @vite-ignore */ 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
+          ]);
+          ({ initializeApp } = appSdk);
+          ({ getAuth, signInAnonymously, signInWithCustomToken, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } = authSdk);
+          ({ getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, addDoc, onSnapshot } = firestoreSdk);
+          app = initializeApp(cfg);
+          auth = getAuth(app);
+          db = getFirestore(app);
+          available = true;
+          onAuthStateChanged(auth, (u) => {
+            user = u;
+            updateSyncDot();
+            if (u && !u.isAnonymous) pullUserData();
+          });
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
+          }
+        } catch (e) {
+          console.warn('Firebase init unavailable:', e);
+          available = false;
+          updateSyncDot();
+        }
+      }
+
+      function updateSyncDot() {
+        const dot = document.getElementById('syncDot');
+        if (!dot) return;
+        if (!available) dot.className = 'absolute bottom-1 right-1 w-2 h-2 rounded-full bg-amber-300/60 border border-black/60';
+        else if (user && !user.isAnonymous) dot.className = 'absolute bottom-1 right-1 w-2 h-2 rounded-full bg-emerald-400 border border-black/60';
+        else dot.className = 'absolute bottom-1 right-1 w-2 h-2 rounded-full bg-sky-300 border border-black/60';
+      }
+
+      async function pushUserData() {
+        if (!available || !user || !db) return;
+        try {
+          const ref = doc(db, 'artifacts', appId, 'users', user.uid, 'profile', 'state');
+          await setDoc(ref, { payload: JSON.stringify(state), updatedAt: Date.now() }, { merge: true });
+        } catch (e) { /* silent guest/perm fail */ }
+      }
+
+      async function pullUserData() {
+        if (!available || !user || !db) return;
+        try {
+          const ref = doc(db, 'artifacts', appId, 'users', user.uid, 'profile', 'state');
+          const snap = await getDoc(ref);
+          if (snap.exists() && snap.data().payload) {
+            const remote = JSON.parse(snap.data().payload);
+            state = { ...defaultState(), ...remote };
+            window.state = state;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            UI.refreshAll();
+            toast('Synced from cloud');
+          }
+        } catch (e) { console.warn(e); }
+      }
+
+      async function signIn(email, pw) {
+        if (!available) return toast('Cloud backend not configured in this environment');
+        try { await signInWithEmailAndPassword(auth, email, pw); toast('Signed in!'); UI.openModal('account'); }
+        catch (e) { toast(e.message); }
+      }
+      async function signUp(email, pw) {
+        if (!available) return toast('Cloud backend not configured in this environment');
+        try { await createUserWithEmailAndPassword(auth, email, pw); toast('Account created!'); UI.openModal('account'); }
+        catch (e) { toast(e.message); }
+      }
+      async function logout() {
+        if (!available) return;
+        await signOut(auth);
+        await signInAnonymously(auth);
+        toast('Signed out');
+        UI.openModal('account');
+      }
+
+      function randomCode() {
+        return Math.random().toString(36).substring(2, 8).toUpperCase();
+      }
+
+      async function createRoom(name, goal, quiet) {
+        if (!available || !user) return null;
+        const code = randomCode();
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'study_rooms', code);
+        await setDoc(ref, {
+          code, name: name || 'Peaceful Study Room', goal: goal || 'Deep focused study',
+          quiet: !!quiet, hostUid: user.uid,
+          timer: { mode: 'focus', isRunning: false, endTime: 0, remainingMs: 25 * 60000 },
+          goals: [{ id: uid('rg'), text: goal || 'Complete 1 focus block', done: false }],
+          participants: {
+            [user.uid]: { name: state.together.displayName || 'Scholar', avatar: state.together.avatar || '🌙', status: 'Focusing', ts: Date.now() }
+          },
+          updatedAt: Date.now(),
+        });
+        state.together.lastRoomCode = code;
+        saveState();
+        return code;
+      }
+
+      function listenRoom(code, onData, onMsgs) {
+        leaveRoom();
+        if (!available || !db) return;
+        activeRoomCode = code;
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'study_rooms', code);
+        roomUnsub = onSnapshot(ref, (snap) => {
+          if (snap.exists()) onData(snap.data());
+          else onData(null);
+        }, (err) => console.warn('Room listener err', err));
+        const mRef = collection(db, 'artifacts', appId, 'public', 'data', 'study_rooms_' + code + '_msgs');
+        msgsUnsub = onSnapshot(mRef, (snap) => {
+          const list = [];
+          snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+          list.sort((a, b) => a.ts - b.ts);
+          onMsgs(list);
+        }, (err) => console.warn('Msgs listener err', err));
+      }
+
+      async function joinRoom(code) {
+        if (!available || !user) return false;
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'study_rooms', code);
+        const snap = await getDoc(ref);
+        if (!snap.exists()) return false;
+        const data = snap.data();
+        const parts = data.participants || {};
+        parts[user.uid] = { name: state.together.displayName || 'Scholar', avatar: state.together.avatar || '🌙', status: 'Focusing', ts: Date.now() };
+        await updateDoc(ref, { participants: parts, updatedAt: Date.now() });
+        state.together.lastRoomCode = code;
+        saveState();
+        return true;
+      }
+
+      async function sendRoomMessage(code, text) {
+        if (!available || !user || !text.trim()) return;
+        const mRef = collection(db, 'artifacts', appId, 'public', 'data', 'study_rooms_' + code + '_msgs');
+        await addDoc(mRef, { uid: user.uid, name: state.together.displayName || 'Scholar', avatar: state.together.avatar || '🌙', text: text.trim(), ts: Date.now() });
+      }
+
+      async function updateRoomTimer(code, timer) {
+        if (!available || !user) return;
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'study_rooms', code);
+        await updateDoc(ref, { timer, updatedAt: Date.now() });
+      }
+
+      function leaveRoom() {
+        if (roomUnsub) { roomUnsub(); roomUnsub = null; }
+        if (msgsUnsub) { msgsUnsub(); msgsUnsub = null; }
+        activeRoomCode = null;
+      }
+
+      return {
+        init, pushUserData, pullUserData, signIn, signUp, logout,
+        createRoom, joinRoom, listenRoom, sendRoomMessage, updateRoomTimer, leaveRoom,
+        get available() { return available; },
+        get user() { return user; },
+        get activeRoomCode() { return activeRoomCode; },
+      };
+    })();
+
+    /* =========================================================================
+       8. ANIMATED 2D CANVAS SCENE ENGINE (13 Core + 2 Bonus + Companion)
+    ========================================================================= */
+    const SceneEngine = (() => {
+      const canvas = document.getElementById('sceneCanvas');
+      const ctx = canvas.getContext('2d');
+      const pixelCanvas = document.createElement('canvas');
+      pixelCanvas.width = 320; pixelCanvas.height = 180;
+      const pctx = pixelCanvas.getContext('2d');
+
+      let W = 1280, H = 720, dpr = 1;
+      let rafId = null;
+      let t = 0;
+      let lastFrame = 0;
+      let prevScene = null;
+      let fadeAlpha = 1;
+
+      // Particles
+      const rain = Array.from({ length: 140 }, () => ({ x: Math.random(), y: Math.random(), l: 10 + Math.random() * 18, s: 0.4 + Math.random() * 0.7 }));
+      const snow = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.5, s: 0.04 + Math.random() * 0.08, d: Math.random() * Math.PI * 2 }));
+      const petals = Array.from({ length: 42 }, () => ({ x: Math.random(), y: Math.random(), r: 3 + Math.random() * 4, s: 0.05 + Math.random() * 0.07, rot: Math.random() * 6 }));
+      const dust = Array.from({ length: 36 }, () => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 1.8, p: Math.random() * 6 }));
+      const stars = Array.from({ length: 110 }, () => ({ x: Math.random(), y: Math.random() * 0.65, r: 0.6 + Math.random() * 1.6, p: Math.random() * 6 }));
+      const steam = Array.from({ length: 12 }, () => ({ x: Math.random(), y: Math.random(), a: Math.random() }));
+
+      // Companion animation state
+      let compState = 'idle'; // idle | blink | yawn | stretch | sleep | happy
+      let compTimer = 0;
+      let compBounce = 0;
+      let compHitBox = { x: 0, y: 0, w: 0, h: 0 };
+      let hearts = [];
+
+      function resize() {
+        const q = state.prefs.graphics;
+        dpr = q === 'low' ? 1 : q === 'medium' ? Math.min(window.devicePixelRatio || 1, 1.5) : Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth;
+        H = window.innerHeight;
+        canvas.width = Math.floor(W * dpr);
+        canvas.height = Math.floor(H * dpr);
+        canvas.style.width = W + 'px';
+        canvas.style.height = H + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function switchScene(newId) {
+        if (newId === state.sceneId) return;
+        prevScene = state.sceneId;
+        state.sceneId = newId;
+        fadeAlpha = 0;
+        saveState();
+        UI.updateSceneHeader();
+      }
+
+      function formatColor(hex, alpha) {
+        return hex;
+      }
+
+      function drawSky(c, w, h, tod, isNightOverride = false) {
+        const pal = getSkyPalette(isNightOverride ? 'night' : tod);
+        const grad = c.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, pal.top);
+        grad.addColorStop(0.55, pal.mid);
+        grad.addColorStop(1, pal.bot);
+        c.fillStyle = grad;
+        c.fillRect(0, 0, w, h);
+
+        // Stars
+        if (pal.star > 0.05) {
+          c.fillStyle = '#fff8e7';
+          stars.forEach(s => {
+            const tw = 0.4 + 0.6 * Math.sin(t * 2 + s.p);
+            c.globalAlpha = pal.star * tw * 0.85;
+            c.beginPath();
+            c.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+            c.fill();
+          });
+          c.globalAlpha = 1;
+        }
+        // Celestial body (sun / moon)
+        const cx = w * 0.56, cy = h * pal.sunY;
+        const glow = c.createRadialGradient(cx, cy, 4, cx, cy, w * 0.14);
+        glow.addColorStop(0, pal.glow);
+        glow.addColorStop(1, 'transparent');
+        c.fillStyle = glow;
+        c.beginPath(); c.arc(cx, cy, w * 0.14, 0, Math.PI * 2); c.fill();
+        c.fillStyle = isNightOverride || tod === 'night' ? '#f5f0d8' : '#fff2cc';
+        c.beginPath(); c.arc(cx, cy, Math.min(w, h) * 0.042, 0, Math.PI * 2); c.fill();
+        return pal;
+      }
+
+      function drawClouds(c, w, h, alpha = 0.18) {
+        c.fillStyle = `rgba(255, 240, 230, ${alpha})`;
+        for (let i = 0; i < 4; i++) {
+          const cx = ((t * (6 + i * 2) + i * 260) % (w + 260)) - 130;
+          const cy = h * (0.18 + (i % 2) * 0.14);
+          c.beginPath();
+          c.ellipse(cx, cy, 90 + i * 12, 24, 0, 0, Math.PI * 2);
+          c.ellipse(cx + 45, cy - 10, 55, 20, 0, 0, Math.PI * 2);
+          c.fill();
+        }
+      }
+
+      function drawCitySilhouette(c, w, h, baseY, color, litAlpha = 0.8) {
+        c.fillStyle = color;
+        const count = 14;
+        const bw = w / count;
+        for (let i = 0; i < count; i++) {
+          const bh = (0.18 + Math.abs(Math.sin(i * 1.9 + 0.5)) * 0.34) * h;
+          const x = i * bw;
+          c.fillRect(x, baseY - bh, bw + 1, bh + h * 0.2);
+          // Warm windows
+          c.fillStyle = `rgba(255, 210, 130, ${litAlpha})`;
+          for (let wy = baseY - bh + 12; wy < baseY - 10; wy += 16) {
+            for (let wx = x + 6; wx < x + bw - 8; wx += 12) {
+              if (Math.sin(wx * 12.9 + wy * 7.2) > 0.25) {
+                c.fillRect(wx, wy, 4, 6);
+              }
+            }
+          }
+          c.fillStyle = color;
+        }
+      }
+
+      function drawWindowFrame(c, wx, wy, ww, wh, wallColor, frameColor) {
+        // Outer wall around window
+        c.fillStyle = wallColor;
+        c.fillRect(0, 0, W, wy);
+        c.fillRect(0, wy + wh, W, H - (wy + wh));
+        c.fillRect(0, wy, wx, wh);
+        c.fillRect(wx + ww, wy, W - (wx + ww), wh);
+        // Frame mullions
+        c.strokeStyle = frameColor;
+        c.lineWidth = 10;
+        c.strokeRect(wx, wy, ww, wh);
+        c.lineWidth = 4;
+        c.beginPath();
+        c.moveTo(wx + ww / 2, wy); c.lineTo(wx + ww / 2, wy + wh);
+        c.moveTo(wx, wy + wh * 0.55); c.lineTo(wx + ww, wy + wh * 0.55);
+        c.stroke();
+      }
+
+      function drawPixelScene() {
+        const pw = pixelCanvas.width, ph = pixelCanvas.height;
+        pctx.fillStyle = '#181425';
+        pctx.fillRect(0, 0, pw, ph);
+        // Window sky
+        pctx.fillStyle = '#241f42';
+        pctx.fillRect(90, 24, 140, 82);
+        // Pixel stars
+        pctx.fillStyle = '#ffeeb0';
+        for (let i = 0; i < 18; i++) {
+          const sx = 96 + ((i * 37) % 128);
+          const sy = 28 + ((i * 19) % 50);
+          if (Math.sin(t * 2 + i) > 0) pctx.fillRect(sx, sy, 2, 2);
+        }
+        // Pixel rain
+        pctx.fillStyle = '#8db4e2';
+        for (let i = 0; i < 22; i++) {
+          const rx = 92 + ((i * 23) % 134);
+          const ry = 26 + ((t * 48 + i * 19) % 78);
+          pctx.fillRect(rx, ry, 1, 5);
+        }
+        // Window sill & frame
+        pctx.fillStyle = '#4b3b5c';
+        pctx.fillRect(86, 20, 148, 4);
+        pctx.fillRect(86, 106, 148, 6);
+        pctx.fillRect(86, 20, 4, 90);
+        pctx.fillRect(230, 20, 4, 90);
+        pctx.fillRect(158, 20, 3, 86);
+        // Desk
+        pctx.fillStyle = '#3b2b3d';
+        pctx.fillRect(0, 128, pw, 52);
+        pctx.fillStyle = '#523b54';
+        pctx.fillRect(0, 128, pw, 5);
+        // CRT monitor
+        pctx.fillStyle = '#d1c7b8';
+        pctx.fillRect(126, 92, 68, 36);
+        pctx.fillStyle = '#1f363d';
+        pctx.fillRect(132, 97, 56, 25);
+        pctx.fillStyle = '#6ee7b7';
+        pctx.fillRect(136, 102 + Math.floor(Math.sin(t * 3) * 1), 18, 2);
+        pctx.fillRect(136, 107, 34, 2);
+        pctx.fillRect(136, 112, 26, 2);
+        // Lava lamp
+        pctx.fillStyle = '#40344d';
+        pctx.fillRect(62, 118, 12, 10);
+        pctx.fillStyle = '#f28b9c';
+        pctx.fillRect(63, 96, 10, 22);
+        pctx.fillStyle = '#ffd166';
+        pctx.fillRect(65, 102 + Math.floor(Math.sin(t * 1.5) * 6), 6, 6);
+        // LED clock
+        pctx.fillStyle = '#1a1520';
+        pctx.fillRect(220, 114, 28, 14);
+        pctx.fillStyle = '#ff6b6b';
+        if (Math.floor(t * 2) % 2 === 0) pctx.fillRect(233, 119, 2, 4);
+        pctx.fillRect(225, 118, 5, 6);
+        pctx.fillRect(238, 118, 5, 6);
+
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(pixelCanvas, 0, 0, W, H);
+        ctx.restore();
+      }
+
+      function drawSceneArt(sceneId, tod) {
+        if (sceneId === 'pixel') { drawPixelScene(); return; }
+        const wx = W * 0.16, wy = H * 0.12, ww = W * 0.68, wh = H * 0.60;
+
+        // 1. Sky / Exterior view
+        if (sceneId === 'aurora') {
+          drawSky(ctx, W, H, 'night', true);
+          // Aurora ribbons
+          for (let r = 0; r < 3; r++) {
+            const g = ctx.createLinearGradient(0, H * 0.1, 0, H * 0.5);
+            g.addColorStop(0, 'transparent');
+            g.addColorStop(0.5, r % 2 === 0 ? 'rgba(72,239,180,0.22)' : 'rgba(167,139,250,0.18)');
+            g.addColorStop(1, 'transparent');
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.moveTo(0, H * 0.3);
+            for (let x = 0; x <= W; x += 40) {
+              ctx.lineTo(x, H * (0.22 + r * 0.06) + Math.sin(x * 0.005 + t * 0.5 + r) * 38);
+            }
+            ctx.lineTo(W, H * 0.55); ctx.lineTo(0, H * 0.55); ctx.closePath();
+            ctx.fill();
+          }
+          // Mountain ridge
+          ctx.fillStyle = '#12182b';
+          ctx.beginPath(); ctx.moveTo(0, H * 0.72);
+          ctx.lineTo(W * 0.2, H * 0.52); ctx.lineTo(W * 0.38, H * 0.64);
+          ctx.lineTo(W * 0.62, H * 0.44); ctx.lineTo(W * 0.84, H * 0.60);
+          ctx.lineTo(W, H * 0.50); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+        } else if (sceneId === 'lanterns') {
+          drawSky(ctx, W, H, 'night', true);
+          // Water reflection band
+          const wg = ctx.createLinearGradient(0, H * 0.62, 0, H);
+          wg.addColorStop(0, '#1c1836'); wg.addColorStop(1, '#0d0b1a');
+          ctx.fillStyle = wg; ctx.fillRect(0, H * 0.62, W, H * 0.38);
+          // Ascending lanterns
+          for (let i = 0; i < 28; i++) {
+            const lx = ((i * 97 + Math.sin(t * 0.4 + i) * 18) % W);
+            const ly = H * 0.65 - ((t * (10 + (i % 5) * 3) + i * 38) % (H * 0.62));
+            const s = 5 + (i % 4) * 3;
+            const glow = ctx.createRadialGradient(lx, ly, 1, lx, ly, s * 3.5);
+            glow.addColorStop(0, 'rgba(255, 200, 110, 0.85)');
+            glow.addColorStop(1, 'transparent');
+            ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(lx, ly, s * 3.5, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#ffdfa0';
+            ctx.fillRect(lx - s * 0.5, ly - s * 0.6, s, s * 1.2);
+          }
+        } else if (sceneId === 'seaside') {
+          drawSky(ctx, W, H, tod === 'night' ? 'night' : 'sunset');
+          drawClouds(ctx, W, H, 0.22);
+          // Layered ocean waves
+          const og = ctx.createLinearGradient(0, H * 0.52, 0, H);
+          og.addColorStop(0, '#4f5d8c'); og.addColorStop(1, '#1a2340');
+          ctx.fillStyle = og; ctx.fillRect(0, H * 0.52, W, H * 0.48);
+          // Sparkling sun reflection
+          ctx.fillStyle = 'rgba(255, 210, 130, 0.35)';
+          for (let i = 0; i < 16; i++) {
+            const ry = H * 0.54 + i * 11;
+            const rw = 24 + i * 9 + Math.sin(t * 2 + i) * 10;
+            ctx.fillRect(W * 0.56 - rw / 2, ry, rw, 3);
+          }
+          // Distant lighthouse
+          ctx.fillStyle = '#1b1d30';
+          ctx.fillRect(W * 0.22, H * 0.44, 12, 42);
+          const beam = ctx.createLinearGradient(W * 0.22 + 6, H * 0.44, W * 0.22 + Math.cos(t * 0.7) * 200, H * 0.44);
+          beam.addColorStop(0, 'rgba(255, 240, 180, 0.4)'); beam.addColorStop(1, 'transparent');
+          ctx.fillStyle = beam;
+          ctx.beginPath(); ctx.moveTo(W * 0.22 + 6, H * 0.44);
+          ctx.lineTo(W * 0.22 + 6 + Math.cos(t * 0.7) * 240, H * 0.38);
+          ctx.lineTo(W * 0.22 + 6 + Math.cos(t * 0.7) * 240, H * 0.50);
+          ctx.closePath(); ctx.fill();
+        } else if (sceneId === 'cyberpunk') {
+          drawSky(ctx, W, H, 'night', true);
+          drawCitySilhouette(ctx, W, H, H * 0.75, '#0f1021', 0.9);
+          // Holographic neon signs
+          const signs = [
+            { x: W * 0.24, y: H * 0.30, c: '#00f5d4', w: 26, h: 90 },
+            { x: W * 0.70, y: H * 0.25, c: '#ff4d94', w: 28, h: 110 },
+            { x: W * 0.42, y: H * 0.36, c: '#9b5de5', w: 60, h: 24 },
+          ];
+          signs.forEach((s, i) => {
+            const p = 0.65 + 0.35 * Math.sin(t * 2.5 + i);
+            ctx.save(); ctx.globalAlpha = p;
+            ctx.shadowColor = s.c; ctx.shadowBlur = 18;
+            ctx.strokeStyle = s.c; ctx.lineWidth = 2.5;
+            ctx.strokeRect(s.x, s.y, s.w, s.h);
+            ctx.restore();
+          });
+          // Hover traffic streaks
+          for (let i = 0; i < 10; i++) {
+            const dir = i % 2 === 0 ? 1 : -1;
+            const hx = ((t * (120 + i * 22) * dir + i * 200) % (W + 160) + W + 160) % (W + 160) - 80;
+            const hy = H * (0.44 + (i % 4) * 0.06);
+            ctx.fillStyle = dir === 1 ? 'rgba(0,245,212,0.8)' : 'rgba(255,77,148,0.8)';
+            ctx.fillRect(hx, hy, 32, 2.5);
+          }
+        } else if (sceneId === 'paris') {
+          drawSky(ctx, W, H, tod);
+          drawClouds(ctx, W, H, 0.16);
+          drawCitySilhouette(ctx, W, H, H * 0.74, '#242038', 0.55);
+          // Eiffel Tower silhouette
+          const ex = W * 0.52, eb = H * 0.72, et = H * 0.22;
+          ctx.fillStyle = '#1c182b';
+          ctx.beginPath();
+          ctx.moveTo(ex - 48, eb);
+          ctx.quadraticCurveTo(ex - 14, H * 0.52, ex - 5, et);
+          ctx.lineTo(ex + 5, et);
+          ctx.quadraticCurveTo(ex + 14, H * 0.52, ex + 48, eb);
+          ctx.lineTo(ex + 22, eb);
+          ctx.quadraticCurveTo(ex, eb - 52, ex - 22, eb);
+          ctx.closePath(); ctx.fill();
+          // Sparkling tower lights
+          for (let i = 0; i < 14; i++) {
+            if (Math.sin(t * 7 + i * 2.1) > 0.65) {
+              ctx.fillStyle = '#ffe9a8';
+              ctx.beginPath();
+              ctx.arc(ex + Math.sin(i * 4) * 14, et + 30 + (i * 18) % (eb - et - 40), 1.8, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        } else if (sceneId === 'train') {
+          drawSky(ctx, W, H, 'night', true);
+          // Moving parallax pine forest
+          ctx.fillStyle = '#131d26';
+          for (let i = 0; i < 18; i++) {
+            const tx = ((i * 95 - t * 90) % (W + 120) + W + 120) % (W + 120) - 60;
+            const th = 70 + (i % 4) * 28;
+            ctx.beginPath();
+            ctx.moveTo(tx, H * 0.74);
+            ctx.lineTo(tx + 24, H * 0.74 - th);
+            ctx.lineTo(tx + 48, H * 0.74);
+            ctx.closePath(); ctx.fill();
+          }
+        } else if (sceneId === 'cabin') {
+          drawSky(ctx, W, H, tod);
+          // Snowy mountain peaks
+          ctx.fillStyle = '#33415c';
+          ctx.beginPath(); ctx.moveTo(0, H * 0.72);
+          ctx.lineTo(W * 0.25, H * 0.34); ctx.lineTo(W * 0.45, H * 0.62);
+          ctx.lineTo(W * 0.68, H * 0.30); ctx.lineTo(W * 0.90, H * 0.58);
+          ctx.lineTo(W, H * 0.48); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#dbe7f5';
+          ctx.beginPath(); ctx.moveTo(W * 0.25, H * 0.34); ctx.lineTo(W * 0.19, H * 0.45); ctx.lineTo(W * 0.30, H * 0.44); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(W * 0.68, H * 0.30); ctx.lineTo(W * 0.60, H * 0.43); ctx.lineTo(W * 0.74, H * 0.42); ctx.closePath(); ctx.fill();
+        } else if (sceneId === 'sakura') {
+          drawSky(ctx, W, H, tod);
+          drawClouds(ctx, W, H, 0.2);
+          // Distant pagoda hills
+          ctx.fillStyle = '#3a344c';
+          ctx.beginPath(); ctx.moveTo(0, H * 0.72);
+          ctx.quadraticCurveTo(W * 0.3, H * 0.52, W * 0.6, H * 0.66);
+          ctx.quadraticCurveTo(W * 0.85, H * 0.54, W, H * 0.68);
+          ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+          // Sakura branch
+          ctx.strokeStyle = '#3c2628'; ctx.lineWidth = 8;
+          ctx.beginPath(); ctx.moveTo(W * 0.12, H * 0.18);
+          ctx.quadraticCurveTo(W * 0.32, H * 0.24, W * 0.46, H * 0.32); ctx.stroke();
+          for (let i = 0; i < 16; i++) {
+            const bx = W * (0.14 + i * 0.021) + Math.sin(t * 0.8 + i) * 3;
+            const by = H * (0.18 + Math.sin(i * 0.4) * 0.09);
+            ctx.fillStyle = i % 2 === 0 ? '#f7b2c4' : '#ffd1dc';
+            ctx.beginPath(); ctx.arc(bx, by, 14 + (i % 3) * 5, 0, Math.PI * 2); ctx.fill();
+          }
+        } else if (sceneId === 'library' || sceneId === 'enchanted') {
+          drawSky(ctx, W, H, 'night', true);
+          // Tall arched background glow
+          const ag = ctx.createRadialGradient(W * 0.5, H * 0.36, 10, W * 0.5, H * 0.4, W * 0.45);
+          ag.addColorStop(0, sceneId === 'enchanted' ? 'rgba(140, 120, 255, 0.30)' : 'rgba(255, 160, 80, 0.24)');
+          ag.addColorStop(1, '#120d16');
+          ctx.fillStyle = ag; ctx.fillRect(0, 0, W, H);
+          if (sceneId === 'enchanted') {
+            // Floating candles
+            for (let i = 0; i < 9; i++) {
+              const cx = W * (0.15 + i * 0.09);
+              const cy = H * (0.20 + (i % 3) * 0.09) + Math.sin(t * 1.6 + i) * 8;
+              ctx.fillStyle = '#f5ead6'; ctx.fillRect(cx - 3, cy, 6, 18);
+              ctx.fillStyle = '#ffd166';
+              ctx.beginPath(); ctx.arc(cx, cy - 4, 4 + Math.sin(t * 9 + i), 0, Math.PI * 2); ctx.fill();
+            }
+          }
+          if (sceneId === 'library') {
+            // Flickering fireplace hearth on right
+            const fx = W * 0.78, fy = H * 0.62;
+            const fg = ctx.createRadialGradient(fx, fy, 8, fx, fy, 170);
+            fg.addColorStop(0, 'rgba(255,140,55,0.48)'); fg.addColorStop(1, 'transparent');
+            ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(fx, fy, 170, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#ff9233';
+            ctx.beginPath();
+            ctx.moveTo(fx - 26, fy + 28);
+            ctx.quadraticCurveTo(fx - 8, fy - 24 - Math.sin(t * 9) * 8, fx, fy - 34);
+            ctx.quadraticCurveTo(fx + 10, fy - 20 + Math.cos(t * 8) * 6, fx + 26, fy + 28);
+            ctx.closePath(); ctx.fill();
+          }
+        } else {
+          // bedroom, tokyo_cafe, cottage, autumn
+          drawSky(ctx, W, H, tod);
+          drawClouds(ctx, W, H, 0.14);
+          if (sceneId === 'tokyo_cafe') {
+            drawCitySilhouette(ctx, W, H, H * 0.72, '#1a1524', 0.85);
+            ctx.fillStyle = 'rgba(255, 110, 120, 0.75)';
+            ctx.fillRect(W * 0.28, H * 0.28, 16, 68);
+            ctx.fillStyle = 'rgba(110, 220, 255, 0.75)';
+            ctx.fillRect(W * 0.68, H * 0.26, 18, 82);
+          } else if (sceneId === 'cottage') {
+            // Mossy forest silhouettes & god rays
+            ctx.fillStyle = '#1b2e26';
+            for (let i = 0; i < 8; i++) ctx.fillRect(i * (W / 7), H * 0.14, 18 + (i % 3) * 10, H * 0.62);
+          } else if (sceneId === 'autumn') {
+            ctx.fillStyle = '#2d1e24';
+            ctx.fillRect(0, H * 0.62, W, H * 0.18);
+            // Autumn trees
+            const cols = ['#c44d38', '#e07a3d', '#eab352'];
+            for (let i = 0; i < 5; i++) {
+              ctx.fillStyle = cols[i % 3];
+              ctx.beginPath(); ctx.arc(W * (0.22 + i * 0.14), H * 0.42, 46, 0, Math.PI * 2); ctx.fill();
+            }
+          } else {
+            drawCitySilhouette(ctx, W, H, H * 0.72, '#1c182c', tod === 'night' ? 0.75 : 0.2);
+          }
+        }
+
+        // Window frame for indoor rooms
+        if (['bedroom','tokyo_cafe','cabin','sakura','cyberpunk','train','cottage','paris','autumn'].includes(sceneId)) {
+          const wallColor = sceneId === 'tokyo_cafe' ? '#241815'
+            : sceneId === 'cabin' ? '#2b1e16'
+            : sceneId === 'sakura' ? '#2c2321'
+            : sceneId === 'cyberpunk' ? '#12101f'
+            : sceneId === 'train' ? '#21191a'
+            : sceneId === 'autumn' ? '#291c18'
+            : '#1d1724';
+          const frameColor = sceneId === 'sakura' ? '#594238' : '#3a2b2e';
+          drawWindowFrame(ctx, wx, wy, ww, wh, wallColor, frameColor);
+        }
+
+        // Fairy lights across top of window
+        if (state.room.fairyLights !== 'none') {
+          const fx1 = W * 0.14, fx2 = W * 0.86, fy = H * 0.13;
+          ctx.strokeStyle = 'rgba(255,235,200,0.28)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(fx1, fy);
+          ctx.quadraticCurveTo(W * 0.5, fy + 38, fx2, fy);
+          ctx.stroke();
+          const fCol = state.room.fairyLights === 'pastel' ? ['#ffb3c6','#bde0fe','#caffbf','#ffd6a5']
+            : state.room.fairyLights === 'cyber' ? ['#00f5d4','#ff4d94','#9b5de5']
+            : state.room.fairyLights === 'amber' ? ['#ffaa55','#ffcc77']
+            : ['#ffe6a7','#ffd166'];
+          for (let i = 0; i <= 14; i++) {
+            const p = i / 14;
+            const bx = fx1 + (fx2 - fx1) * p;
+            const by = (1-p)*(1-p)*fy + 2*(1-p)*p*(fy+38) + p*p*fy;
+            const tw = 0.65 + 0.35 * Math.sin(t * 2.5 + i * 1.4);
+            const col = fCol[i % fCol.length];
+            ctx.save(); ctx.globalAlpha = tw;
+            ctx.shadowColor = col; ctx.shadowBlur = 12;
+            ctx.fillStyle = col;
+            ctx.beginPath(); ctx.arc(bx, by + 2, 3.2, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        // Foreground Desk
+        const deskY = H * 0.72;
+        const deskColors = {
+          oak: ['#4f3728', '#33221a'],
+          walnut: ['#3a251c', '#241510'],
+          studio: ['#2e2c36', '#1c1b22'],
+          scholar: ['#261c18', '#140e0c'],
+        };
+        const [dt, db] = deskColors[state.room.desk] || deskColors.oak;
+        const dg = ctx.createLinearGradient(0, deskY, 0, H);
+        dg.addColorStop(0, dt); dg.addColorStop(1, db);
+        ctx.fillStyle = dg;
+        ctx.fillRect(0, deskY, W, H - deskY);
+        ctx.fillStyle = 'rgba(255,220,170,0.08)';
+        ctx.fillRect(0, deskY, W, 3);
+
+        // Desk Lamp
+        if (state.room.lamp !== 'none') {
+          const lx = W * 0.22, ly = deskY;
+          const glowColor = state.room.lamp === 'crystal' ? 'rgba(186,148,255,0.42)' : 'rgba(255,198,118,0.38)';
+          const intensity = state.lighting / 100;
+          const lg = ctx.createRadialGradient(lx, ly - 58, 4, lx, ly - 30, 175 * (0.4 + 0.6 * intensity));
+          lg.addColorStop(0, glowColor); lg.addColorStop(1, 'transparent');
+          ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(lx, ly - 30, 175, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#6b5748'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx - 10, ly - 48); ctx.lineTo(lx + 10, ly - 64); ctx.stroke();
+          ctx.fillStyle = state.room.lamp === 'crystal' ? '#c4b5fd' : '#e0a96d';
+          ctx.beginPath(); ctx.moveTo(lx - 4, ly - 64); ctx.lineTo(lx + 24, ly - 64); ctx.lineTo(lx + 18, ly - 48); ctx.lineTo(lx + 2, ly - 48); ctx.closePath(); ctx.fill();
+        }
+
+        // Candle
+        if (state.room.candle !== 'none') {
+          const cx = W * 0.72, cy = deskY;
+          ctx.fillStyle = '#e8dfd1'; ctx.fillRect(cx - 8, cy - 22, 16, 22);
+          const f = Math.sin(t * 10) * 1.6;
+          const cg = ctx.createRadialGradient(cx, cy - 28, 2, cx, cy - 28, 48);
+          cg.addColorStop(0, 'rgba(255,190,90,0.55)'); cg.addColorStop(1, 'transparent');
+          ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(cx, cy - 28, 48, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffd166';
+          ctx.beginPath(); ctx.ellipse(cx + f * 0.4, cy - 28, 3.5, 7, 0, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Plant
+        if (state.room.plant !== 'none') {
+          const px = W * 0.80, py = deskY;
+          const sway = Math.sin(t * 1.2) * 3;
+          ctx.fillStyle = '#8c5a44';
+          ctx.beginPath(); ctx.moveTo(px - 14, py); ctx.lineTo(px + 14, py); ctx.lineTo(px + 18, py - 24); ctx.lineTo(px - 18, py - 24); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = state.room.plant === 'terrarium' ? '#6ee7b7' : '#4a7c59';
+          for (let i = -2; i <= 2; i++) {
+            ctx.beginPath();
+            ctx.ellipse(px + i * 9 + sway, py - 38 - Math.abs(i) * 4, 8, 16, i * 0.35, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Coffee/Tea Cup with steam
+        if (state.room.cup !== 'none') {
+          const ux = W * 0.64, uy = deskY;
+          ctx.fillStyle = state.room.cup === 'matcha' ? '#6c8f68' : state.room.cup === 'cocoa' ? '#9e6248' : '#ede4d8';
+          ctx.fillRect(ux - 10, uy - 18, 20, 18);
+          ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(ux + 10, uy - 9, 5, -Math.PI / 2, Math.PI / 2); ctx.stroke();
+          if (state.room.cup !== 'iced') {
+            ctx.strokeStyle = 'rgba(255,245,235,0.28)'; ctx.lineWidth = 2;
+            for (let i = 0; i < 3; i++) {
+              const sy = uy - 24 - ((t * 14 + i * 11) % 30);
+              const sx = ux - 4 + i * 4 + Math.sin(t * 2 + i) * 4;
+              ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + 2, sy - 7); ctx.stroke();
+            }
+          }
+        }
+      }
+
+      function drawWeather(sceneId) {
+        let wType = state.weather;
+        if (wType === 'default') {
+          if (['bedroom','tokyo_cafe','cyberpunk'].includes(sceneId)) wType = 'drizzle';
+          else if (sceneId === 'cabin') wType = 'snow';
+          else if (sceneId === 'sakura') wType = 'sakura';
+          else if (sceneId === 'autumn') wType = 'leaves';
+          else if (sceneId === 'cottage') wType = 'fireflies';
+          else wType = 'clear';
+        }
+        if (wType === 'drizzle' || wType === 'heavy_rain' || wType === 'thunder') {
+          const count = wType === 'drizzle' ? 65 : 130;
+          ctx.strokeStyle = wType === 'thunder' ? 'rgba(180,210,255,0.38)' : 'rgba(210,225,245,0.26)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          for (let i = 0; i < count; i++) {
+            const p = rain[i];
+            const rx = ((p.x * W) - (t * 60 * p.s)) % W;
+            const ry = ((p.y * H) + (t * 360 * p.s)) % H;
+            ctx.moveTo(rx < 0 ? rx + W : rx, ry);
+            ctx.lineTo((rx < 0 ? rx + W : rx) - 5, ry + p.l);
+          }
+          ctx.stroke();
+          if (wType === 'thunder' && Math.sin(t * 0.7) > 0.992) {
+            ctx.fillStyle = 'rgba(235,245,255,0.18)';
+            ctx.fillRect(0, 0, W, H);
+          }
+        } else if (wType === 'snow') {
+          ctx.fillStyle = 'rgba(255,255,255,0.82)';
+          snow.forEach(s => {
+            const sx = ((s.x * W) + Math.sin(t + s.d) * 24) % W;
+            const sy = ((s.y * H) + t * s.s * 600) % H;
+            ctx.beginPath(); ctx.arc(sx, sy, s.r, 0, Math.PI * 2); ctx.fill();
+          });
+        } else if (wType === 'sakura' || wType === 'leaves') {
+          petals.forEach((p, i) => {
+            const px = ((p.x * W) + t * 28 + Math.sin(t + i) * 20) % W;
+            const py = ((p.y * H) + t * p.s * 420) % H;
+            ctx.save(); ctx.translate(px, py); ctx.rotate(t + p.rot);
+            ctx.fillStyle = wType === 'sakura' ? 'rgba(255,190,210,0.8)' : (i%2===0 ? '#e07a3d' : '#c44d38');
+            ctx.beginPath(); ctx.ellipse(0, 0, p.r, p.r * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          });
+        } else if (wType === 'fireflies') {
+          dust.forEach((d, i) => {
+            const fx = d.x * W + Math.sin(t * 0.6 + i) * 28;
+            const fy = d.y * H * 0.8 + Math.cos(t * 0.5 + i) * 18;
+            const a = 0.25 + 0.75 * Math.sin(t * 2.2 + d.p);
+            ctx.fillStyle = `rgba(255,235,140,${a * 0.8})`;
+            ctx.beginPath(); ctx.arc(fx, fy, d.r * 1.4, 0, Math.PI * 2); ctx.fill();
+          });
+        }
+      }
+
+      function drawCompanion() {
+        if (!state.companion.enabled || (Zen.active && !state.prefs.zenCompanion)) return;
+        const sp = COMPANION_SPECIES.find(s => s.id === state.companion.species) || COMPANION_SPECIES[0];
+        const coat = sp.coats.find(c => c.id === state.companion.coat) || sp.coats[0];
+        const deskY = H * 0.72;
+        const cx = state.companion.position === 'right' ? W * 0.76 : state.companion.position === 'sill' ? W * 0.50 : W * 0.34;
+        const cy = deskY - 2 - compBounce;
+        compBounce *= 0.86;
+        compHitBox = { x: cx - 32, y: cy - 58, w: 64, h: 60 };
+
+        // Gentle breathing
+        const breathe = Math.sin(t * 2.2) * 1.8;
+        ctx.save();
+        ctx.translate(cx, cy);
+        // Shadow
+        ctx.fillStyle = 'rgba(0,0,0,0.32)';
+        ctx.beginPath(); ctx.ellipse(0, 2, 24, 5, 0, 0, Math.PI * 2); ctx.fill();
+
+        // Body
+        ctx.fillStyle = coat.main;
+        ctx.beginPath(); ctx.ellipse(0, -16 + breathe * 0.5, 22, 18 - breathe * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+        // Head
+        ctx.beginPath(); ctx.arc(0, -34 + breathe * 0.6, 17, 0, Math.PI * 2); ctx.fill();
+
+        // Ears
+        ctx.fillStyle = coat.main;
+        if (sp.id === 'rabbit') {
+          ctx.beginPath(); ctx.ellipse(-8, -56, 5, 14, -0.15, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(8, -56, 5, 14, 0.15, 0, Math.PI * 2); ctx.fill();
+        } else if (sp.id === 'cat' || sp.id === 'owl') {
+          ctx.beginPath(); ctx.moveTo(-14, -44); ctx.lineTo(-10, -58); ctx.lineTo(-2, -48); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(14, -44); ctx.lineTo(10, -58); ctx.lineTo(2, -48); ctx.fill();
+        } else if (sp.id === 'dog') {
+          ctx.fillStyle = coat.ear;
+          ctx.beginPath(); ctx.ellipse(-16, -34, 6, 12, 0.25, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(16, -34, 6, 12, -0.25, 0, Math.PI * 2); ctx.fill();
+        } else if (sp.id === 'hamster') {
+          ctx.beginPath(); ctx.arc(-13, -47, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(13, -47, 5, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Eyes (blink / sleep)
+        ctx.fillStyle = '#221c24';
+        const blinking = compState === 'sleep' || (Math.sin(t * 0.9) > 0.97);
+        if (blinking) {
+          ctx.lineWidth = 2; ctx.strokeStyle = '#221c24';
+          ctx.beginPath(); ctx.moveTo(-9, -35); ctx.lineTo(-4, -35); ctx.moveTo(4, -35); ctx.lineTo(9, -35); ctx.stroke();
+        } else {
+          ctx.beginPath(); ctx.arc(-6, -35, 2.4, 0, Math.PI * 2); ctx.arc(6, -35, 2.4, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fff';
+          ctx.beginPath(); ctx.arc(-6.7, -35.8, 0.8, 0, Math.PI * 2); ctx.arc(5.3, -35.8, 0.8, 0, Math.PI * 2); ctx.fill();
+        }
+        // Rosy cheeks
+        ctx.fillStyle = 'rgba(242,140,150,0.45)';
+        ctx.beginPath(); ctx.ellipse(-11, -30, 3.2, 1.8, 0, 0, Math.PI * 2); ctx.ellipse(11, -30, 3.2, 1.8, 0, 0, Math.PI * 2); ctx.fill();
+
+        // Accessory
+        const acc = state.companion.accessory;
+        if (acc === 'scarf') {
+          ctx.fillStyle = '#e0635a'; ctx.fillRect(-14, -22, 28, 6); ctx.fillRect(6, -18, 6, 12);
+        } else if (acc === 'glasses') {
+          ctx.strokeStyle = '#e5b869'; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.arc(-6, -35, 5, 0, Math.PI * 2); ctx.arc(6, -35, 5, 0, Math.PI * 2); ctx.stroke();
+        } else if (acc === 'bowtie') {
+          ctx.fillStyle = '#c44d69'; ctx.beginPath(); ctx.moveTo(0,-20); ctx.lineTo(-8,-24); ctx.lineTo(-8,-16); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(0,-20); ctx.lineTo(8,-24); ctx.lineTo(8,-16); ctx.closePath(); ctx.fill();
+        } else if (acc === 'headphones') {
+          ctx.strokeStyle = '#f5b971'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(0, -36, 18, Math.PI, 0); ctx.stroke();
+          ctx.fillStyle = '#f5b971'; ctx.fillRect(-20, -38, 6, 10); ctx.fillRect(14, -38, 6, 10);
+        } else if (acc === 'wizard') {
+          ctx.fillStyle = '#3b2f6e';
+          ctx.beginPath(); ctx.moveTo(-18, -46); ctx.lineTo(18, -46); ctx.lineTo(2, -74); ctx.closePath(); ctx.fill();
+        } else if (acc === 'flower') {
+          ctx.fillStyle = '#ffb3c6';
+          ctx.beginPath(); ctx.arc(-6, -50, 4, 0, Math.PI * 2); ctx.arc(0, -52, 4, 0, Math.PI * 2); ctx.arc(6, -50, 4, 0, Math.PI * 2); ctx.fill();
+        } else if (acc === 'sleepy') {
+          ctx.fillStyle = '#8b9be6';
+          ctx.beginPath(); ctx.moveTo(-14, -46); ctx.lineTo(14, -46); ctx.lineTo(18, -64); ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+
+        // Hearts on tap
+        hearts = hearts.filter(h => h.a > 0);
+        hearts.forEach(h => {
+          h.y -= 1; h.a -= 0.02;
+          ctx.globalAlpha = Math.max(0, h.a);
+          ctx.font = '14px serif';
+          ctx.fillText('♡', h.x, h.y);
+          ctx.globalAlpha = 1;
+        });
+      }
+
+      function render(now) {
+        if (document.hidden) { rafId = requestAnimationFrame(render); return; }
+        const minDelta = state.prefs.batterySaver ? 40 : 16;
+        if (now - lastFrame < minDelta) { rafId = requestAnimationFrame(render); return; }
+        lastFrame = now;
+        if (!state.prefs.reducedMotion) t += 0.016;
+
+        const tod = getEffectiveTimeOfDay();
+        if (fadeAlpha < 1 && prevScene) {
+          drawSceneArt(prevScene, tod);
+          fadeAlpha = Math.min(1, fadeAlpha + 0.035);
+          ctx.save(); ctx.globalAlpha = fadeAlpha;
+          drawSceneArt(state.sceneId, tod);
+          ctx.restore();
+          if (fadeAlpha >= 1) prevScene = null;
+        } else {
+          drawSceneArt(state.sceneId, tod);
+        }
+
+        // Ambient lighting tint
+        const dim = (100 - state.lighting) / 100 * 0.45;
+        if (dim > 0) {
+          ctx.fillStyle = `rgba(10, 8, 16, ${dim})`;
+          ctx.fillRect(0, 0, W, H);
+        }
+        if (state.room.specialFx === 'aurora') {
+          ctx.fillStyle = 'rgba(80, 220, 180, 0.06)';
+          ctx.fillRect(0, 0, W, H);
+        } else if (state.room.specialFx === 'lantern') {
+          ctx.fillStyle = 'rgba(255, 190, 90, 0.07)';
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        drawWeather(state.sceneId);
+        drawCompanion();
+        rafId = requestAnimationFrame(render);
+      }
+
+      canvas.addEventListener('click', (e) => {
+        if (!state.companion.enabled) return;
+        const r = canvas.getBoundingClientRect();
+        const x = e.clientX - r.left, y = e.clientY - r.top;
+        if (x >= compHitBox.x && x <= compHitBox.x + compHitBox.w && y >= compHitBox.y && y <= compHitBox.y + compHitBox.h) {
+          compBounce = 14;
+          hearts.push({ x: x - 6, y: y - 16, a: 1 });
+          AudioEngine.playCompanionChirp(state.companion.species);
+          const msgs = ['*purrs softly*', 'You’re doing great!', 'Stay cozy ✦', 'Keep going!'];
+          const b = document.createElement('div');
+          b.className = 'companion-bubble glass rounded-full px-3 py-1 text-[11px] text-amber-100';
+          b.style.left = x + 'px'; b.style.top = (y - 36) + 'px';
+          b.textContent = state.companion.name + ': ' + msgs[Math.floor(Math.random() * msgs.length)];
+          document.getElementById('companionBubbleLayer').appendChild(b);
+          setTimeout(() => b.remove(), 2600);
+        }
+      });
+
+      function start() {
+        resize();
+        window.addEventListener('resize', resize);
+        rafId = requestAnimationFrame(render);
+      }
+
+      return { start, resize, switchScene };
+    })();
+
+    /* =========================================================================
+       9. DISTRACTION-FREE ZEN MODE
+    ========================================================================= */
+    const Zen = (() => {
+      let active = false;
+      let hideTimer = null;
+
+      function toggleDistractionFree() {
+        active = !active;
+        document.getElementById('mainUI').classList.toggle('zen-hidden', active);
+        document.getElementById('zenOverlay').classList.toggle('hidden', !active);
+        syncOptions();
+        if (active) revealControls();
+      }
+      function syncOptions() {
+        document.getElementById('zenMinimalClock').classList.toggle('hidden', !state.prefs.zenClock);
+        document.getElementById('zenMinimalTimer').classList.toggle('hidden', !state.prefs.zenTimer);
+        document.getElementById('zenMinimalMusic').classList.toggle('hidden', !state.prefs.zenMusic);
+        ['Clock','Timer','Music','Companion'].forEach(k => {
+          const btn = document.getElementById('zenOpt' + k);
+          if (btn) btn.classList.toggle('active', !!state.prefs['zen' + k]);
+        });
+      }
+      function toggleOption(key) {
+        const map = { clock: 'zenClock', timer: 'zenTimer', music: 'zenMusic', companion: 'zenCompanion' };
+        state.prefs[map[key]] = !state.prefs[map[key]];
+        saveState(); syncOptions();
+      }
+      function revealControls() {
+        const c = document.getElementById('zenControls');
+        c.style.opacity = '1';
+        if (hideTimer) clearTimeout(hideTimer);
+        hideTimer = setTimeout(() => { if (active) c.style.opacity = '0.2'; }, 3200);
+      }
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+        else document.exitFullscreen?.().catch(() => {});
+      }
+      window.addEventListener('mousemove', () => { if (active) revealControls(); });
+      return { toggleDistractionFree, toggleOption, toggleFullscreen, get active() { return active; } };
+    })();
+
+    /* =========================================================================
+       10. UI PANELS & MODALS
+    ========================================================================= */
+    const UI = (() => {
+      let activePanel = null;
+      let activeModal = null;
+
+      function updateSceneHeader() {
+        const sc = SCENES.find(s => s.id === state.sceneId) || SCENES[0];
+        document.getElementById('headerSceneName').textContent = sc.name;
+        const isFav = state.favorites.includes(sc.id);
+        const icon = document.getElementById('favSceneIcon');
+        icon.setAttribute('fill', isFav ? '#f28b9c' : 'none');
+        icon.setAttribute('stroke', isFav ? '#f28b9c' : 'currentColor');
+      }
+
+      function toggleMiniTasks() {
+        state.prefs.miniTasksOpen = !state.prefs.miniTasksOpen;
+        saveState();
+        renderMiniTasks();
+      }
+
+      function renderMiniTasks() {
+        const list = document.getElementById('miniTasksList');
+        const count = document.getElementById('miniTaskCount');
+        const open = state.tasks.filter(t => !t.done);
+        count.textContent = open.length;
+        if (!state.prefs.miniTasksOpen) { list.innerHTML = ''; return; }
+        if (open.length === 0) {
+          list.innerHTML = '<div class="text-[11px] text-amber-100/50 py-1">All quiet — no active tasks</div>';
+          return;
+        }
+        list.innerHTML = open.slice(0, 3).map(t => `
+          <div class="flex items-center gap-2 text-xs py-1 px-1.5 rounded-lg hover:bg-white/5 transition">
+            <button onclick="Tasks.toggle('${t.id}')" class="w-4 h-4 rounded border border-amber-200/40 shrink-0 hover:bg-amber-300/20"></button>
+            <span class="truncate flex-1 text-amber-50/90">${escapeHtml(t.title)}</span>
+          </div>
+        `).join('');
+      }
+
+      function togglePanel(name) {
+        if (activePanel === name) { closePanel(); return; }
+        activePanel = name;
+        document.querySelectorAll('.dock-btn').forEach(b => b.classList.toggle('active', b.dataset.dock === name));
+        renderPanel(name);
+      }
+
+      function closePanel() {
+        activePanel = null;
+        document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('panelContainer').innerHTML = '';
+      }
+
+      function renderPanel(name) {
+        const c = document.getElementById('panelContainer');
+        const wrap = (title, body, width = 'max-w-xl') => `
+          <div class="pointer-events-auto responsive-drawer glass-strong rounded-3xl w-full ${width} max-h-[68dvh] flex flex-col pop-in overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-white/10 flex items-center justify-between shrink-0">
+              <h2 class="font-serif text-xl text-amber-50">${title}</h2>
+              <button onclick="UI.closePanel()" class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-amber-100/75">✕</button>
+            </div>
+            <div class="p-4 sm:p-5 overflow-y-auto custom-scroll">${body}</div>
+          </div>`;
+
+        if (name === 'scenes') {
+          const cards = SCENES.map(s => {
+            const locked = s.locked && !Rewards.isUnlocked('scene_' + s.id);
+            const active = state.sceneId === s.id;
+            return `
+              <button onclick="${locked ? `UI.openModal('rewards')` : `SceneEngine.switchScene('${s.id}'); UI.renderPanel('scenes');`}"
+                class="text-left p-3 rounded-2xl border transition ${active ? 'bg-amber-300/15 border-amber-300/55' : 'bg-white/5 border-white/10 hover:bg-white/10'}">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-xs font-semibold text-amber-50">${s.name}</span>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-white/10 text-amber-100/70">${locked ? '🔒 ' + s.cost + '★' : s.tag}</span>
+                </div>
+                <div class="text-[11px] text-amber-100/60">${s.subtitle}</div>
+              </button>`;
+          }).join('');
+          c.innerHTML = wrap('Study Environments', `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">${cards}</div>`, 'max-w-3xl');
+        }
+        else if (name === 'room') {
+          const pill = (group, key, label, lockId = null) => {
+            const locked = lockId && !Rewards.isUnlocked(lockId);
+            const active = state.room[group] === key;
+            return `<button onclick="${locked ? `UI.openModal('rewards')` : `state.room.${group}='${key}'; saveState(); Rewards.checkAchievements(); UI.renderPanel('room');`}"
+              class="px-3 py-1.5 rounded-xl text-xs border transition ${active ? 'bg-amber-300/20 border-amber-300/50 text-amber-100' : 'bg-white/5 border-white/10 text-amber-100/75 hover:bg-white/10'}">${label}${locked ? ' 🔒' : ''}</button>`;
+          };
+          c.innerHTML = wrap('Room Customiser', `
+            <div class="space-y-4">
+              <div>
+                <div class="text-[11px] uppercase tracking-wider text-amber-200/75 mb-2">Time of Day</div>
+                <div class="flex flex-wrap gap-1.5">${['auto','morning','afternoon','sunset','night'].map(t => `<button onclick="state.timeOfDay='${t}'; saveState(); UI.renderPanel('room');" class="px-3 py-1.5 rounded-xl text-xs capitalize border ${state.timeOfDay===t?'bg-amber-300/20 border-amber-300/50 text-amber-100':'bg-white/5 border-white/10 text-amber-100/75'}">${t}</button>`).join('')}</div>
+              </div>
+              <div>
+                <div class="text-[11px] uppercase tracking-wider text-amber-200/75 mb-2">Weather Overlay</div>
+                <div class="flex flex-wrap gap-1.5">${[['default','Scene Default'],['clear','Clear'],['drizzle','Light Drizzle'],['heavy_rain','Heavy Rain'],['thunder','Thunderstorm'],['snow','Snowfall'],['leaves','Autumn Leaves'],['sakura','Cherry Blossoms'],['fireflies','Fireflies']].map(([k,l]) => `<button onclick="state.weather='${k}'; saveState(); UI.renderPanel('room');" class="px-2.5 py-1.5 rounded-xl text-xs border ${state.weather===k?'bg-amber-300/20 border-amber-300/50 text-amber-100':'bg-white/5 border-white/10 text-amber-100/75'}">${l}</button>`).join('')}</div>
+              </div>
+              <div>
+                <div class="flex justify-between text-[11px] uppercase tracking-wider text-amber-200/75 mb-1"><span>Lighting Intensity</span><span>${state.lighting}%</span></div>
+                <input type="range" min="10" max="100" value="${state.lighting}" oninput="state.lighting=Number(this.value); saveState(); this.previousElementSibling.lastElementChild.textContent=this.value+'%';" class="warm-slider" />
+              </div>
+              <div><div class="text-[11px] uppercase tracking-wider text-amber-200/75 mb-2">Desk Style</div><div class="flex flex-wrap gap-1.5">${pill('desk','oak','Minimal Oak')}${pill('desk','walnut','Classic Walnut')}${pill('desk','studio','Cozy Studio')}${pill('desk','scholar','Dark Scholar')}</div></div>
+              <div><div class="text-[11px] uppercase tracking-wider text-amber-200/75 mb-2">Desk Lamp</div><div class="flex flex-wrap gap-1.5">${pill('lamp','none','None')}${pill('lamp','banker','Brass Banker')}${pill('lamp','ceramic','Warm Ceramic')}${pill('lamp','led','Bar LED')}${pill('lamp','lantern','Paper Lantern')}${pill('lamp','crystal','Crystal Glow','lamp_crystal')}</div></div>
+              <div><div class="text-[11px] uppercase tracking-wider text-amber-200/75 mb-2">Indoor Plant</div><div class="flex flex-wrap gap-1.5">${pill('plant','none','None')}${pill('plant','monstera','Monstera')}${pill('plant','pothos','Pothos')}${pill('plant','bonsai','Bonsai')}${pill('plant','succulent','Succulents')}${pill('plant','terrarium','Glowing Terrarium','plant_terrarium')}</div></div>
+              <div><div class="text-[11px] uppercase tracking-wider text-amber-200/75 mb-2">Drink & Steam</div><div class="flex flex-wrap gap-1.5">${pill('cup','none','None')}${pill('cup','coffee','Coffee')}${pill('cup','matcha','Matcha')}${pill('cup','teapot','Tea Pot')}${pill('cup','iced','Iced Latte')}${pill('cup','cocoa','Hot Cocoa')}</div></div>
+              <div><div class="text-[11px] uppercase tracking-wider text-amber-200/75 mb-2">Fairy Lights</div><div class="flex flex-wrap gap-1.5">${pill('fairyLights','none','None')}${pill('fairyLights','warm','Warm Gold')}${pill('fairyLights','amber','Soft Amber')}${pill('fairyLights','pastel','Pastel Dream')}${pill('fairyLights','cyber','Neon Cyber')}</div></div>
+              <div><div class="text-[11px] uppercase tracking-wider text-amber-200/75 mb-2">Candle & Special FX</div><div class="flex flex-wrap gap-1.5">${pill('candle','none','No Candle')}${pill('candle','jar','Amber Jar')}${pill('candle','trio','Beeswax Trio')}${pill('specialFx','none','No FX')}${pill('specialFx','aurora','Aurora Haze','fx_aurora')}${pill('specialFx','lantern','Lantern Glow','fx_lantern')}</div></div>
+            </div>`, 'max-w-2xl');
+        }
+        else if (name === 'music') {
+          const g = Music.getCurrentGenre();
+          const t = Music.getCurrentTrack();
+          c.innerHTML = wrap('Music Player', `
+            <div class="space-y-4">
+              <div class="flex items-center justify-between bg-white/5 rounded-2xl p-3.5 border border-white/10">
+                <div>
+                  <div class="text-[10px] uppercase tracking-wider text-amber-200/80">${g.name} · Live Synthesized</div>
+                  <div class="font-serif text-xl text-amber-50">${t.title}</div>
+                  <div id="musicElapsed" class="font-mono text-xs text-amber-100/60">00:00</div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button onclick="Music.next(-1)" class="glass-btn w-9 h-9 rounded-full flex items-center justify-center">⏮</button>
+                  <button onclick="Music.togglePlay()" class="bg-amber-300/25 hover:bg-amber-300/35 border border-amber-200/45 w-11 h-11 rounded-full flex items-center justify-center text-amber-50">
+                    <svg id="panelMusicIcon" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">${Music.isPlaying ? '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>' : '<path d="M8 5v14l11-7z"/>'}</svg>
+                  </button>
+                  <button onclick="Music.next(1)" class="glass-btn w-9 h-9 rounded-full flex items-center justify-center">⏭</button>
+                </div>
+              </div>
+              <div class="flex items-center gap-3">
+                <button onclick="Music.toggleMute()" class="glass-btn rounded-lg px-2.5 py-1.5 text-xs">${state.music.muted ? '🔇' : '🔊'}</button>
+                <input type="range" min="0" max="100" value="${state.music.muted ? 0 : state.music.volume}" oninput="Music.setVolume(this.value)" class="warm-slider flex-1" />
+                <button onclick="state.music.shuffle=!state.music.shuffle; saveState(); UI.renderPanel('music');" class="glass-btn rounded-lg px-2.5 py-1.5 text-xs ${state.music.shuffle?'active':''}">Shuffle</button>
+              </div>
+              <div>
+                <div class="text-[11px] uppercase tracking-wider text-amber-200/75 mb-2">Genres</div>
+                <div class="flex flex-wrap gap-1.5">${MUSIC_GENRES.map(gen => `<button onclick="Music.setTrack('${gen.id}','${gen.tracks[0].id}')" class="px-2.5 py-1.5 rounded-xl text-xs border ${g.id===gen.id?'bg-amber-300/20 border-amber-300/50 text-amber-100':'bg-white/5 border-white/10 text-amber-100/75'}">${gen.name}</button>`).join('')}</div>
+              </div>
+              <div class="space-y-1.5">${g.tracks.map(tr => `<button onclick="Music.setTrack('${g.id}','${tr.id}')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs border ${tr.id===t.id?'bg-amber-300/15 border-amber-300/40 text-amber-50':'bg-white/5 border-white/5 hover:bg-white/10 text-amber-100/80'}"><span>${tr.title}</span><span class="font-mono text-[10px] opacity-65">${tr.bpm} BPM</span></button>`).join('')}</div>
+              <div class="text-[10px] text-amber-100/50 text-center">Music is procedurally synthesized live in your browser via Web Audio API — zero broken external links.</div>
+            </div>`);
+        }
+        else if (name === 'mixer') {
+          c.innerHTML = wrap('Ambient Sound Mixer', `
+            <div class="space-y-4">
+              <div class="flex items-center gap-3 bg-white/5 p-3 rounded-2xl border border-white/10">
+                <span class="text-xs font-medium text-amber-100 w-24">Master</span>
+                <input type="range" min="0" max="100" value="${state.ambient.master}" oninput="Ambient.setMaster(this.value)" class="warm-slider flex-1" />
+                <button onclick="Ambient.resetAll()" class="glass-btn rounded-lg px-2.5 py-1 text-[11px]">Mute All</button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                ${AMBIENT_CHANNELS.map(ch => {
+                  const v = state.ambient.levels[ch.id] || 0;
+                  return `<div class="p-2.5 rounded-xl border ${v>0?'bg-amber-300/10 border-amber-300/35':'bg-white/5 border-white/10'}">
+                    <div class="flex justify-between text-xs mb-1.5"><span>${ch.icon} ${ch.name}</span><span class="font-mono text-[10px] text-amber-200/80">${v}%</span></div>
+                    <input type="range" min="0" max="100" value="${v}" oninput="Ambient.setLevel('${ch.id}', this.value); this.previousElementSibling.lastElementChild.textContent=this.value+'%';" class="warm-slider" />
+                  </div>`;
+                }).join('')}
+              </div>
+              <div class="pt-2 border-t border-white/10">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-[11px] uppercase tracking-wider text-amber-200/75">Presets</span>
+                  <div class="flex gap-1.5">
+                    <input id="newPresetName" type="text" placeholder="Save current mix..." class="bg-black/30 border border-white/15 rounded-lg px-2.5 py-1 text-xs outline-none w-40" />
+                    <button onclick="Ambient.savePreset(document.getElementById('newPresetName').value)" class="glass-btn rounded-lg px-2.5 py-1 text-xs">Save</button>
+                  </div>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${state.presets.map(p => `<div class="flex items-center rounded-xl bg-white/5 border border-white/10 overflow-hidden"><button onclick="Ambient.applyPreset(state.presets.find(p => p.id === '${p.id}'))" class="px-3 py-1.5 text-xs hover:bg-white/10">${escapeHtml(p.name)}</button>${p.starter?'':`<button onclick="Ambient.deletePreset('${p.id}')" class="px-2 py-1.5 text-[10px] text-rose-300/80 hover:bg-white/10">✕</button>`}</div>`).join('')}
+                </div>
+              </div>
+            </div>`, 'max-w-3xl');
+        }
+        else if (name === 'timer') {
+          const todayCount = Stats.getTodaySessions();
+          c.innerHTML = wrap('Pomodoro Timer', `
+            <div class="flex flex-col items-center space-y-4">
+              <div class="flex gap-1.5 bg-white/5 p-1 rounded-full border border-white/10">
+                ${[['focus','Focus'],['short','Short Break'],['long','Long Break'],['stopwatch','Stopwatch']].map(([m,l]) => `<button onclick="Pomodoro.setMode('${m}')" class="px-3 py-1.5 rounded-full text-xs ${Pomodoro.mode===m?'bg-amber-300/25 text-amber-50':'text-amber-100/70 hover:text-amber-50'}">${l}</button>`).join('')}
+              </div>
+              <div id="panelTimerDigits" class="font-mono text-6xl font-light tracking-wider text-amber-50 py-2">${Pomodoro.currentStr}</div>
+              <div class="flex items-center gap-2">
+                <button onclick="Pomodoro.toggle(); UI.renderPanel('timer');" class="bg-amber-300/25 hover:bg-amber-300/35 border border-amber-200/45 rounded-full px-7 py-2.5 text-sm font-medium text-amber-50">${Pomodoro.isRunning ? 'Pause' : 'Start'}</button>
+                <button onclick="Pomodoro.reset(); UI.renderPanel('timer');" class="glass-btn rounded-full px-4 py-2.5 text-xs">Reset</button>
+              </div>
+              <div class="w-full pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-100/75">
+                <span>Daily Goal: <strong class="text-amber-200">${todayCount} / ${state.timer.dailyGoal}</strong> sessions</span>
+                <div class="flex items-center gap-2">
+                  <span>Focus min:</span>
+                  <input type="number" min="1" max="120" value="${state.timer.focusMin}" onchange="state.timer.focusMin=Number(this.value)||25; saveState(); Pomodoro.reset();" class="w-14 bg-black/30 border border-white/15 rounded-lg px-2 py-1 text-xs font-mono" />
+                </div>
+              </div>
+            </div>`, 'max-w-md');
+        }
+        else if (name === 'tasks') {
+          c.innerHTML = wrap('Task Manager', `
+            <div class="space-y-3">
+              <div class="flex gap-2">
+                <input id="newTaskInput" type="text" placeholder="Add a study task..." class="flex-1 bg-black/30 border border-white/15 rounded-xl px-3 py-2 text-xs outline-none" onkeydown="if(event.key==='Enter') Tasks.addFromInput();" />
+                <select id="newTaskPrio" class="bg-black/40 border border-white/15 rounded-xl px-2 text-xs outline-none">
+                  <option value="medium">Med</option><option value="high">High</option><option value="low">Low</option>
+                </select>
+                <button onclick="Tasks.addFromInput()" class="bg-amber-300/25 border border-amber-200/40 rounded-xl px-4 text-xs font-medium">Add</button>
+              </div>
+              <div class="space-y-2 max-h-80 overflow-y-auto custom-scroll">
+                ${state.tasks.map((t, i) => `
+                  <div class="p-2.5 rounded-xl border flex items-center gap-2.5 ${t.done ? 'bg-white/5 border-white/5 opacity-60' : 'bg-white/5 border-white/10'}">
+                    <button onclick="Tasks.toggle('${t.id}')" class="w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${t.done ? 'bg-amber-300/40 border-amber-300 text-amber-50' : 'border-amber-200/40'}">${t.done ? '✓' : ''}</button>
+                    <div class="flex-1 min-w-0">
+                      <div class="text-xs ${t.done?'line-through':''} truncate">${escapeHtml(t.title)}</div>
+                      <div class="text-[10px] text-amber-100/55 uppercase">${t.priority} · ${t.pomos || 0} pomos</div>
+                    </div>
+                    <button onclick="state.timer.linkedTaskId='${t.id}'; saveState(); toast('Linked to Pomodoro'); UI.renderPanel('tasks');" class="text-[10px] px-2 py-1 rounded-lg ${state.timer.linkedTaskId===t.id?'bg-amber-300/25 text-amber-200':'bg-white/5 hover:bg-white/10'}">Focus</button>
+                    <button onclick="Tasks.move(${i},-1)" class="text-xs px-1 opacity-60 hover:opacity-100">↑</button>
+                    <button onclick="Tasks.move(${i},1)" class="text-xs px-1 opacity-60 hover:opacity-100">↓</button>
+                    <button onclick="Tasks.remove('${t.id}')" class="text-xs text-rose-300/80 hover:text-rose-200 px-1">✕</button>
+                  </div>`).join('')}
+              </div>
+            </div>`, 'max-w-xl');
+        }
+        else if (name === 'companion') {
+          const sp = COMPANION_SPECIES.find(s => s.id === state.companion.species) || COMPANION_SPECIES[0];
+          c.innerHTML = wrap('Virtual Companion', `
+            <div class="space-y-4">
+              <div class="flex items-center justify-between bg-white/5 p-3 rounded-2xl border border-white/10">
+                <input type="text" value="${escapeHtml(state.companion.name)}" onchange="state.companion.name=this.value.trim()||'Mochi'; saveState();" class="bg-black/30 border border-white/15 rounded-xl px-3 py-1.5 text-sm font-serif text-amber-50 outline-none w-44" />
+                <button onclick="state.companion.enabled=!state.companion.enabled; saveState(); UI.renderPanel('companion');" class="glass-btn rounded-xl px-3 py-1.5 text-xs ${state.companion.enabled?'active':''}">${state.companion.enabled ? 'Visible' : 'Hidden'}</button>
+              </div>
+              <div><div class="text-[11px] uppercase tracking-wider text-amber-200/75 mb-2">Species</div>
+                <div class="flex flex-wrap gap-1.5">${COMPANION_SPECIES.map(s => `<button onclick="state.companion.species='${s.id}'; state.companion.coat='${s.coats[0].id}'; saveState(); UI.renderPanel('companion');" class="px-3 py-1.5 rounded-xl text-xs border ${sp.id===s.id?'bg-amber-300/20 border-amber-300/50':'bg-white/5 border-white/10'}">${s.emoji} ${s.name}</button>`).join('')}</div>
+              </div>
+              <div><div class="text-[11px] uppercase tracking-wider text-amber-200/75 mb-2">Coat Color</div>
+                <div class="flex flex-wrap gap-1.5">${sp.coats.map(co => `<button onclick="state.companion.coat='${co.id}'; saveState(); UI.renderPanel('companion');" class="px-3 py-1.5 rounded-xl text-xs border flex items-center gap-1.5 ${state.companion.coat===co.id?'bg-amber-300/20 border-amber-300/50':'bg-white/5 border-white/10'}"><span class="w-3 h-3 rounded-full" style="background:${co.main}"></span>${co.name}</button>`).join('')}</div>
+              </div>
+              <div><div class="text-[11px] uppercase tracking-wider text-amber-200/75 mb-2">Position</div>
+                <div class="flex gap-1.5">${[['left','Left Desk'],['sill','Center'],['right','Right Desk']].map(([k,l]) => `<button onclick="state.companion.position='${k}'; saveState(); UI.renderPanel('companion');" class="px-3 py-1.5 rounded-xl text-xs border ${state.companion.position===k?'bg-amber-300/20 border-amber-300/50':'bg-white/5 border-white/10'}">${l}</button>`).join('')}</div>
+              </div>
+              <div><div class="text-[11px] uppercase tracking-wider text-amber-200/75 mb-2">Accessories</div>
+                <div class="flex flex-wrap gap-1.5">${[['none','None',null],['glasses','Glasses','acc_glasses'],['scarf','Scarf','acc_scarf'],['bowtie','Bowtie','acc_bowtie'],['flower','Flower Crown','acc_flower'],['headphones','Headphones','acc_headphones'],['wizard','Wizard Hat','acc_wizard'],['sleepy','Sleepy Cap','acc_sleepy']].map(([k,l,lk]) => {
+                  const locked = lk && !Rewards.isUnlocked(lk);
+                  return `<button onclick="${locked?`UI.openModal('rewards')`:`state.companion.accessory='${k}'; saveState(); UI.renderPanel('companion');`}" class="px-2.5 py-1.5 rounded-xl text-xs border ${state.companion.accessory===k?'bg-amber-300/20 border-amber-300/50':'bg-white/5 border-white/10'}">${l}${locked?' 🔒':''}</button>`;
+                }).join('')}</div>
+              </div>
+              <div class="text-[11px] text-amber-100/55 text-center">Tip: Tap or click ${escapeHtml(state.companion.name)} right on the desk to interact!</div>
+            </div>`, 'max-w-lg');
+        }
+        else if (name === 'menu') {
+          const items = [
+            ['planner', '📅', 'Study Planner', 'Schedules & exam countdowns'],
+            ['stats', '📊', 'Study Statistics', 'Hours, streaks & heatmap'],
+            ['journal', '📔', 'Personal Journal', 'Private reflections & mood'],
+            ['together', '👥', 'Study Together', 'Live Firebase study rooms'],
+            ['rewards', '★', 'Rewards & Badges', 'Unlocks & milestones'],
+            ['relax', '🧘', 'Zen & Breathing', 'Guided relaxation sessions'],
+          ];
+          c.innerHTML = wrap('Sanctuary Menu', `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">${items.map(([id,ic,t,d]) => `<button onclick="UI.closePanel(); UI.openModal('${id}');" class="text-left p-4 rounded-2xl bg-white/5 hover:bg-amber-300/10 border border-white/10 hover:border-amber-300/35 transition"><div class="text-2xl mb-1.5">${ic}</div><div class="font-serif text-lg text-amber-50">${t}</div><div class="text-[11px] text-amber-100/60">${d}</div></button>`).join('')}</div>`, 'max-w-3xl');
+        }
+      }
+
+      function closeModal() {
+        activeModal = null;
+        if (Cloud.activeRoomCode) Cloud.leaveRoom();
+        const l = document.getElementById('modalLayer');
+        l.classList.add('hidden'); l.classList.remove('flex');
+      }
+
+      function openModal(name) {
+        activeModal = name;
+        const l = document.getElementById('modalLayer');
+        const box = document.getElementById('modalContent');
+        l.classList.remove('hidden'); l.classList.add('flex');
+        const head = (title, sub = '') => `
+          <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between shrink-0">
+            <div><h2 class="font-serif text-2xl text-amber-50">${title}</h2>${sub ? `<p class="text-xs text-amber-100/60">${sub}</p>` : ''}</div>
+            <button onclick="UI.closeModal()" class="w-9 h-9 rounded-full hover:bg-white/10 flex items-center justify-center text-amber-100/80">✕</button>
+          </div>`;
+
+        if (name === 'rewards') {
+          box.innerHTML = head('Rewards & Achievements', `${state.rewards.stars} Focus Stars available · Stress-free & optional`) + `
+            <div class="p-6 overflow-y-auto custom-scroll space-y-6">
+              <div>
+                <h3 class="text-xs uppercase tracking-wider text-amber-200/80 mb-3">Unlockable Sanctuary Items</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  ${REWARD_ITEMS.map(item => {
+                    const owned = Rewards.isUnlocked(item.id);
+                    return `<div class="p-3.5 rounded-2xl border ${owned?'bg-emerald-400/10 border-emerald-300/30':'bg-white/5 border-white/10'} flex flex-col justify-between gap-2">
+                      <div><div class="flex justify-between items-center mb-1"><span class="text-xl">${item.icon}</span><span class="text-[11px] font-mono text-amber-200">${owned?'Unlocked':item.cost+' ★'}</span></div>
+                      <div class="text-sm font-medium text-amber-50">${item.name}</div><div class="text-[11px] text-amber-100/60">${item.desc}</div></div>
+                      ${owned ? '' : `<button onclick="Rewards.unlock('${item.id}')" class="glass-btn rounded-xl py-1.5 text-xs">Unlock</button>`}
+                    </div>`;
+                  }).join('')}
+                </div>
+              </div>
+              <div>
+                <h3 class="text-xs uppercase tracking-wider text-amber-200/80 mb-3">Achievement Badges (${state.rewards.badges.length}/${ACHIEVEMENTS.length})</h3>
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
+                  ${ACHIEVEMENTS.map(a => {
+                    const got = state.rewards.badges.includes(a.id);
+                    return `<div class="p-3 rounded-2xl border ${got?'bg-amber-300/15 border-amber-300/40':'bg-white/5 border-white/10 opacity-55'}">
+                      <div class="text-xl mb-1">${a.icon}</div><div class="text-xs font-semibold text-amber-50">${a.name}</div><div class="text-[10px] text-amber-100/65">${a.desc}</div>
+                    </div>`;
+                  }).join('')}
+                </div>
+              </div>
+            </div>`;
+        }
+        else if (name === 'stats') {
+          const totalMin = state.sessions.reduce((a, b) => a + b.durationMin, 0);
+          const totalHours = (totalMin / 60).toFixed(1);
+          const streaks = Stats.computeStreaks(state.sessions);
+          const doneTasks = state.tasks.filter(t => t.done).length;
+          // Heatmap past 18 weeks
+          const dayMap = {};
+          state.sessions.forEach(s => { const k = new Date(s.ts).toISOString().slice(0,10); dayMap[k] = (dayMap[k]||0) + s.durationMin; });
+          const cells = [];
+          for (let i = 125; i >= 0; i--) {
+            const d = new Date(Date.now() - i * 86400000).toISOString().slice(0,10);
+            const m = dayMap[d] || 0;
+            const col = m === 0 ? 'bg-white/5' : m < 25 ? 'bg-amber-300/25' : m < 60 ? 'bg-amber-300/50' : 'bg-amber-300/85';
+            cells.push(`<div title="${d}: ${m} min" class="w-3 h-3 rounded-sm ${col}"></div>`);
+          }
+          box.innerHTML = head('Study Statistics', 'Real progress from your completed focus sessions') + `
+            <div class="p-6 overflow-y-auto custom-scroll space-y-5">
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div class="p-4 rounded-2xl bg-white/5 border border-white/10"><div class="text-[11px] text-amber-100/60">Total Hours</div><div class="font-mono text-2xl text-amber-200">${totalHours}h</div></div>
+                <div class="p-4 rounded-2xl bg-white/5 border border-white/10"><div class="text-[11px] text-amber-100/60">Focus Sessions</div><div class="font-mono text-2xl text-amber-50">${state.sessions.length}</div></div>
+                <div class="p-4 rounded-2xl bg-white/5 border border-white/10"><div class="text-[11px] text-amber-100/60">Current Streak</div><div class="font-mono text-2xl text-emerald-300">${streaks.current}d</div></div>
+                <div class="p-4 rounded-2xl bg-white/5 border border-white/10"><div class="text-[11px] text-amber-100/60">Tasks Done</div><div class="font-mono text-2xl text-sky-200">${doneTasks}</div></div>
+              </div>
+              <div class="p-4 rounded-2xl bg-white/5 border border-white/10">
+                <div class="text-xs uppercase tracking-wider text-amber-200/80 mb-3">Activity Calendar (Past 18 Weeks)</div>
+                <div class="flex flex-wrap gap-1">${cells.join('')}</div>
+              </div>
+            </div>`;
+        }
+        else if (name === 'planner') {
+          box.innerHTML = head('Study Planner', 'Exam countdowns, schedules & daily goals') + `
+            <div class="p-6 overflow-y-auto custom-scroll grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div class="space-y-3">
+                <h3 class="text-xs uppercase tracking-wider text-amber-200/80">Exam Countdowns</h3>
+                <div class="flex gap-2">
+                  <input id="examTitle" placeholder="Exam name..." class="flex-1 bg-black/30 border border-white/15 rounded-xl px-3 py-1.5 text-xs outline-none" />
+                  <input id="examDate" type="date" class="bg-black/30 border border-white/15 rounded-xl px-2 py-1.5 text-xs outline-none" />
+                  <button onclick="Planner.addExam()" class="glass-btn rounded-xl px-3 text-xs">Add</button>
+                </div>
+                <div class="space-y-2">${state.planner.exams.length === 0 ? '<div class="text-xs text-amber-100/50">No upcoming exams yet.</div>' : state.planner.exams.map(e => {
+                  const days = Math.ceil((new Date(e.date) - new Date()) / 86400000);
+                  return `<div class="p-3 rounded-xl bg-white/5 border border-white/10 flex justify-between items-center"><div><div class="text-xs font-medium">${escapeHtml(e.title)}</div><div class="text-[10px] text-amber-100/60">${e.date}</div></div><div class="flex items-center gap-2"><span class="font-mono text-xs text-amber-200">${days >= 0 ? 'In ' + days + 'd' : 'Passed'}</span><button onclick="Planner.removeExam('${e.id}')" class="text-xs text-rose-300">✕</button></div></div>`;
+                }).join('')}</div>
+              </div>
+              <div class="space-y-3">
+                <h3 class="text-xs uppercase tracking-wider text-amber-200/80">Daily Study Goals</h3>
+                <div class="flex gap-2">
+                  <input id="goalText" placeholder="Add a daily goal..." class="flex-1 bg-black/30 border border-white/15 rounded-xl px-3 py-1.5 text-xs outline-none" />
+                  <button onclick="Planner.addGoal()" class="glass-btn rounded-xl px-3 text-xs">Add</button>
+                </div>
+                <div class="space-y-2">${state.planner.goals.map(g => `<div class="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-2"><button onclick="Planner.toggleGoal('${g.id}')" class="w-4 h-4 rounded border ${g.done?'bg-amber-300/40 border-amber-300':'border-amber-200/40'}"></button><span class="text-xs flex-1 ${g.done?'line-through opacity-60':''}">${escapeHtml(g.text)}</span><button onclick="Planner.removeGoal('${g.id}')" class="text-xs text-rose-300">✕</button></div>`).join('')}</div>
+              </div>
+            </div>`;
+        }
+        else if (name === 'journal') {
+          const today = new Date().toISOString().slice(0,10);
+          box.innerHTML = head('Personal Journal', 'Private reflections saved securely to your device/account') + `
+            <div class="p-6 overflow-y-auto custom-scroll grid grid-cols-1 md:grid-cols-3 gap-5">
+              <div class="md:col-span-2 space-y-3">
+                <div class="grid grid-cols-2 gap-2">
+                  <input id="jTitle" placeholder="Entry title..." class="bg-black/30 border border-white/15 rounded-xl px-3 py-2 text-xs outline-none" />
+                  <input id="jDate" type="date" value="${today}" class="bg-black/30 border border-white/15 rounded-xl px-3 py-2 text-xs outline-none" />
+                </div>
+                <select id="jMood" class="bg-black/40 border border-white/15 rounded-xl px-3 py-2 text-xs outline-none w-full">
+                  <option>Peaceful</option><option>Focused</option><option>Happy</option><option>Inspired</option><option>Grateful</option><option>Tired</option>
+                </select>
+                <textarea id="jBody" rows="6" placeholder="Thoughts, study achievements, gratitude notes..." class="w-full bg-black/30 border border-white/15 rounded-2xl p-3 text-xs outline-none custom-scroll"></textarea>
+                <button onclick="Journal.save()" class="bg-amber-300/25 hover:bg-amber-300/35 border border-amber-200/45 rounded-xl px-5 py-2 text-xs font-medium">Save Entry</button>
+              </div>
+              <div class="space-y-2 max-h-96 overflow-y-auto custom-scroll">
+                <div class="text-xs uppercase tracking-wider text-amber-200/80 mb-1">Recent Entries (${state.journal.length})</div>
+                ${state.journal.map(e => `<div class="p-3 rounded-xl bg-white/5 border border-white/10"><div class="flex justify-between text-xs font-medium"><span>${escapeHtml(e.title||'Untitled')}</span><button onclick="Journal.remove('${e.id}')" class="text-rose-300 text-[10px]">✕</button></div><div class="text-[10px] text-amber-200/70 mb-1">${e.date} · ${e.mood}</div><div class="text-[11px] text-amber-100/70 line-clamp-3">${escapeHtml(e.body)}</div></div>`).join('')}
+              </div>
+            </div>`;
+        }
+        else if (name === 'relax') {
+          box.innerHTML = head('Zen & Breathing', 'Slow down and restore your calm') + `
+            <div class="p-8 flex flex-col items-center justify-center space-y-6">
+              <div class="relative w-44 h-44 flex items-center justify-center">
+                <div id="breathOrb" class="w-28 h-28 rounded-full bg-gradient-to-br from-emerald-300/35 to-amber-200/25 border border-emerald-200/40 shadow-2xl transition-all duration-[4000ms] ease-in-out flex items-center justify-center">
+                  <span id="breathLabel" class="font-serif text-xl text-amber-50">Ready</span>
+                </div>
+              </div>
+              <div class="flex gap-2">
+                <button onclick="Relax.start('box')" class="bg-emerald-300/20 hover:bg-emerald-300/30 border border-emerald-200/40 rounded-full px-5 py-2 text-xs">Box Breathing (4-4-4-4)</button>
+                <button onclick="Relax.start('478')" class="glass-btn rounded-full px-5 py-2 text-xs">4-7-8 Deep Relax</button>
+                <button onclick="Relax.stop()" class="glass-btn rounded-full px-4 py-2 text-xs">Stop</button>
+              </div>
+            </div>`;
+        }
+        else if (name === 'together') {
+          box.innerHTML = head('Study Together', Cloud.available ? 'Real-time Firebase virtual study rooms' : 'Firebase backend not detected — local/guest mode active') + `
+            <div class="p-6 overflow-y-auto custom-scroll space-y-4">
+              ${!Cloud.available ? `<div class="p-4 rounded-2xl bg-amber-300/10 border border-amber-300/30 text-xs text-amber-100">Real-time Study Together requires Firebase configuration in this hosting environment. All local study features remain 100% functional.</div>` : `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div class="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-3">
+                    <div class="text-xs uppercase tracking-wider text-amber-200/80">Create Room</div>
+                    <input id="trName" placeholder="Room name..." class="w-full bg-black/30 border border-white/15 rounded-xl px-3 py-2 text-xs outline-none" />
+                    <input id="trGoal" placeholder="Shared study goal..." class="w-full bg-black/30 border border-white/15 rounded-xl px-3 py-2 text-xs outline-none" />
+                    <button onclick="Together.create()" class="bg-amber-300/25 border border-amber-200/45 rounded-xl px-4 py-2 text-xs font-medium w-full">Create Live Room</button>
+                  </div>
+                  <div class="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-3">
+                    <div class="text-xs uppercase tracking-wider text-amber-200/80">Join Room</div>
+                    <input id="trCode" placeholder="6-character code..." value="${state.together.lastRoomCode || ''}" class="w-full bg-black/30 border border-white/15 rounded-xl px-3 py-2 text-xs font-mono uppercase outline-none" />
+                    <button onclick="Together.join()" class="glass-btn rounded-xl px-4 py-2 text-xs font-medium w-full">Join Room</button>
+                  </div>
+                </div>
+                <div id="activeRoomView" class="space-y-3"></div>
+              `}
+            </div>`;
+        }
+        else if (name === 'account') {
+          const u = Cloud.user;
+          box.innerHTML = head('Account & Cloud Sync', u && !u.isAnonymous ? 'Signed in: ' + u.email : 'Guest Mode · Automatically saved locally') + `
+            <div class="p-6 overflow-y-auto custom-scroll space-y-5">
+              ${Cloud.available ? (u && !u.isAnonymous ? `<button onclick="Cloud.logout()" class="glass-btn rounded-xl px-4 py-2 text-xs">Sign Out</button>` : `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-md">
+                  <input id="authEmail" type="email" placeholder="Email" class="bg-black/30 border border-white/15 rounded-xl px-3 py-2 text-xs outline-none sm:col-span-2" />
+                  <input id="authPw" type="password" placeholder="Password" class="bg-black/30 border border-white/15 rounded-xl px-3 py-2 text-xs outline-none sm:col-span-2" />
+                  <button onclick="Cloud.signIn(document.getElementById('authEmail').value, document.getElementById('authPw').value)" class="bg-amber-300/25 border border-amber-200/45 rounded-xl py-2 text-xs">Sign In</button>
+                  <button onclick="Cloud.signUp(document.getElementById('authEmail').value, document.getElementById('authPw').value)" class="glass-btn rounded-xl py-2 text-xs">Create Account</button>
+                </div>`) : `<div class="p-3 rounded-xl bg-white/5 border border-white/10 text-xs text-amber-100/75">All your scenes, customisations, tasks, journal, and stats are safely saved in your browser's local storage.</div>`}
+              <div class="pt-4 border-t border-white/10 flex flex-wrap gap-2">
+                <button onclick="Backup.exportJson()" class="glass-btn rounded-xl px-4 py-2 text-xs">Export Backup (JSON)</button>
+                <button onclick="confirmDialog('Reset All Data', 'This will restore default settings and clear local progress.', () => { localStorage.removeItem('${STORAGE_KEY}'); location.reload(); })" class="glass-btn rounded-xl px-4 py-2 text-xs text-rose-300">Reset Local Data</button>
+              </div>
+            </div>`;
+        }
+        else if (name === 'settings') {
+          box.innerHTML = head('Settings & Performance') + `
+            <div class="p-6 space-y-4">
+              <div><div class="text-xs uppercase tracking-wider text-amber-200/80 mb-2">Graphics Quality</div>
+                <div class="flex gap-2">${['low','medium','high'].map(q => `<button onclick="state.prefs.graphics='${q}'; saveState(); SceneEngine.resize(); UI.openModal('settings');" class="px-4 py-1.5 rounded-xl text-xs capitalize border ${state.prefs.graphics===q?'bg-amber-300/20 border-amber-300/50':'bg-white/5 border-white/10'}">${q}</button>`).join('')}</div>
+              </div>
+              <div class="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10">
+                <div><div class="text-xs font-medium">Battery-Saving Mode</div><div class="text-[10px] text-amber-100/60">Limits animation frame rate to conserve battery</div></div>
+                <button onclick="state.prefs.batterySaver=!state.prefs.batterySaver; saveState(); UI.openModal('settings');" class="glass-btn rounded-xl px-3 py-1.5 text-xs ${state.prefs.batterySaver?'active':''}">${state.prefs.batterySaver?'On':'Off'}</button>
+              </div>
+              <div class="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10">
+                <div><div class="text-xs font-medium">Reduced Motion</div><div class="text-[10px] text-amber-100/60">Calms movement & transitions</div></div>
+                <button onclick="state.prefs.reducedMotion=!state.prefs.reducedMotion; document.body.classList.toggle('reduced-motion', state.prefs.reducedMotion); saveState(); UI.openModal('settings');" class="glass-btn rounded-xl px-3 py-1.5 text-xs ${state.prefs.reducedMotion?'active':''}">${state.prefs.reducedMotion?'On':'Off'}</button>
+              </div>
+              <div class="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10">
+                <div><div class="text-xs font-medium">Hide Rewards & Stars</div><div class="text-[10px] text-amber-100/60">Zero gamification mode</div></div>
+                <button onclick="state.rewards.hideGamification=!state.rewards.hideGamification; document.getElementById('starsChip').classList.toggle('hidden', state.rewards.hideGamification); saveState(); UI.openModal('settings');" class="glass-btn rounded-xl px-3 py-1.5 text-xs ${state.rewards.hideGamification?'active':''}">${state.rewards.hideGamification?'Hidden':'Shown'}</button>
+              </div>
+            </div>`;
+        }
+      }
+
+      function refreshAll() {
+        updateSceneHeader();
+        renderMiniTasks();
+        document.getElementById('starsCount').textContent = state.rewards.stars;
+        document.getElementById('starsChip').classList.toggle('hidden', !!state.rewards.hideGamification);
+        Pomodoro.updateDisplays();
+        Music.updateUI();
+      }
+
+      return { togglePanel, closePanel, renderPanel, openModal, closeModal, updateSceneHeader, toggleMiniTasks, renderMiniTasks, refreshAll, get activePanel() { return activePanel; }, get activeModal() { return activeModal; } };
+    })();
+
+    /* Helper Feature Modules */
+    const Tasks = {
+      addFromInput() {
+        const inp = document.getElementById('newTaskInput');
+        const pr = document.getElementById('newTaskPrio').value;
+        const val = inp.value.trim();
+        if (!val) return;
+        state.tasks.unshift({ id: uid('t'), title: val, priority: pr, subjectId: 'sub_gen', deadline: '', done: false, pomos: 0, subtasks: [] });
+        inp.value = '';
+        saveState(); UI.renderMiniTasks(); UI.renderPanel('tasks');
+      },
+      toggle(id) {
+        const t = state.tasks.find(x => x.id === id);
+        if (!t) return;
+        t.done = !t.done;
+        if (t.done) { AudioEngine.playChime('wood'); Rewards.addStars(1, 'Task completed'); }
+        saveState(); Rewards.checkAchievements(); UI.renderMiniTasks();
+        if (UI.activePanel === 'tasks') UI.renderPanel('tasks');
+      },
+      move(idx, dir) {
+        const ni = idx + dir;
+        if (ni < 0 || ni >= state.tasks.length) return;
+        const [item] = state.tasks.splice(idx, 1);
+        state.tasks.splice(ni, 0, item);
+        saveState(); UI.renderMiniTasks(); UI.renderPanel('tasks');
+      },
+      remove(id) {
+        state.tasks = state.tasks.filter(t => t.id !== id);
+        saveState(); UI.renderMiniTasks(); UI.renderPanel('tasks');
+      }
+    };
+
+    const Planner = {
+      addExam() {
+        const title = document.getElementById('examTitle').value.trim();
+        const date = document.getElementById('examDate').value;
+        if (!title || !date) return;
+        state.planner.exams.push({ id: uid('ex'), title, date });
+        saveState(); UI.openModal('planner');
+      },
+      removeExam(id) { state.planner.exams = state.planner.exams.filter(e => e.id !== id); saveState(); UI.openModal('planner'); },
+      addGoal() {
+        const text = document.getElementById('goalText').value.trim();
+        if (!text) return;
+        state.planner.goals.push({ id: uid('g'), text, done: false });
+        saveState(); UI.openModal('planner');
+      },
+      toggleGoal(id) { const g = state.planner.goals.find(x => x.id === id); if (g) g.done = !g.done; saveState(); UI.openModal('planner'); },
+      removeGoal(id) { state.planner.goals = state.planner.goals.filter(g => g.id !== id); saveState(); UI.openModal('planner'); },
+    };
+
+    const Journal = {
+      save() {
+        const title = document.getElementById('jTitle').value.trim();
+        const date = document.getElementById('jDate').value;
+        const mood = document.getElementById('jMood').value;
+        const body = document.getElementById('jBody').value.trim();
+        if (!body) { toast('Write a few words first'); return; }
+        state.journal.unshift({ id: uid('j'), title: title || 'Reflection', date, mood, body });
+        saveState(); Rewards.addStars(2, 'Journal entry saved'); Rewards.checkAchievements(); UI.openModal('journal');
+      },
+      remove(id) { state.journal = state.journal.filter(e => e.id !== id); saveState(); UI.openModal('journal'); }
+    };
+
+    const Relax = (() => {
+      let timer = null;
+      function start(type) {
+        stop();
+        const phases = type === 'box'
+          ? [['Inhale', 4000, 'scale(1.45)'], ['Hold', 4000, 'scale(1.45)'], ['Exhale', 4000, 'scale(1)'], ['Hold', 4000, 'scale(1)']]
+          : [['Inhale', 4000, 'scale(1.45)'], ['Hold', 7000, 'scale(1.45)'], ['Exhale', 8000, 'scale(1)']];
+        let i = 0;
+        const run = () => {
+          const orb = document.getElementById('breathOrb');
+          const lbl = document.getElementById('breathLabel');
+          if (!orb || !lbl) { stop(); return; }
+          const [name, dur, tf] = phases[i % phases.length];
+          lbl.textContent = name;
+          orb.style.transitionDuration = dur + 'ms';
+          orb.style.transform = tf;
+          i++;
+          if (i === phases.length) { state.rewards.zenSessions = (state.rewards.zenSessions || 0) + 1; Rewards.checkAchievements(); }
+          timer = setTimeout(run, dur);
+        };
+        run();
+      }
+      function stop() { if (timer) clearTimeout(timer); timer = null; }
+      return { start, stop };
+    })();
+
+    const Together = {
+      async create() {
+        const name = document.getElementById('trName').value.trim();
+        const goal = document.getElementById('trGoal').value.trim();
+        const code = await Cloud.createRoom(name, goal, false);
+        if (code) { toast('Room created: ' + code); this.attach(code); }
+      },
+      async join() {
+        const code = document.getElementById('trCode').value.trim().toUpperCase();
+        if (!code) return;
+        const ok = await Cloud.joinRoom(code);
+        if (!ok) { toast('Room not found'); return; }
+        this.attach(code);
+      },
+      attach(code) {
+        Cloud.listenRoom(code, (data) => {
+          const v = document.getElementById('activeRoomView');
+          if (!v || !data) return;
+          const parts = Object.values(data.participants || {});
+          v.innerHTML = `<div class="p-4 rounded-2xl bg-amber-300/10 border border-amber-300/35 space-y-2">
+            <div class="flex justify-between items-center"><span class="font-serif text-lg">${escapeHtml(data.name)}</span><span class="font-mono text-xs bg-black/40 px-2.5 py-1 rounded-full">${data.code}</span></div>
+            <div class="text-xs text-amber-100/75">Participants (${parts.length}): ${parts.map(p => escapeHtml(p.avatar + ' ' + p.name)).join(', ')}</div>
+            <div class="flex gap-2 pt-2"><input id="trChatInp" placeholder="Send a quiet note..." class="flex-1 bg-black/30 border border-white/15 rounded-xl px-3 py-1.5 text-xs outline-none" /><button onclick="Cloud.sendRoomMessage('${data.code}', document.getElementById('trChatInp').value); document.getElementById('trChatInp').value='';" class="glass-btn rounded-xl px-3 text-xs">Send</button></div>
+            <div id="trMsgs" class="max-h-36 overflow-y-auto custom-scroll space-y-1 text-xs pt-1"></div>
+          </div>`;
+        }, (msgs) => {
+          const box = document.getElementById('trMsgs');
+          if (!box) return;
+          box.innerHTML = msgs.slice(-20).map(m => `<div><span class="text-amber-200">${escapeHtml(m.name)}:</span> ${escapeHtml(m.text)}</div>`).join('');
+          box.scrollTop = box.scrollHeight;
+        });
+      }
+    };
+
+    const Backup = {
+      exportJson() {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'lofi-study-room-backup.json';
+        a.click();
+      }
+    };
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+    function formatSec(sec) {
+      return String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+    }
+
+    /* Expose globals for inline handlers */
+    Object.assign(window, { UI, SceneEngine, Music, Ambient, Pomodoro, Tasks, Planner, Journal, Relax, Rewards, Cloud, Together, Backup, Zen, confirmDialog, toast, saveState, state });
+
+    /* Favorite scene button */
+    document.getElementById('favSceneBtn').addEventListener('click', () => {
+      const id = state.sceneId;
+      if (state.favorites.includes(id)) state.favorites = state.favorites.filter(x => x !== id);
+      else state.favorites.push(id);
+      saveState(); UI.updateSceneHeader();
+    });
+
+    /* Live Clock */
+    function updateClock() {
+      const now = new Date();
+      const str = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const lc = document.getElementById('liveClock'); if (lc) lc.textContent = str;
+      const zc = document.getElementById('zenClockText'); if (zc) zc.textContent = str;
+      const tod = document.getElementById('timeOfDayBadge'); if (tod) tod.textContent = getEffectiveTimeOfDay();
+    }
+    setInterval(updateClock, 10000);
+    updateClock();
+
+    /* Keyboard shortcuts */
+    document.addEventListener('keydown', (e) => {
+      if (['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) return;
+      const k = e.key.toLowerCase();
+      if (k === 'z') Zen.toggleDistractionFree();
+      else if (k === 'f') Zen.toggleFullscreen();
+      else if (k === 'm') Music.togglePlay();
+      else if (k === 't') UI.togglePanel('timer');
+      else if (k === 'escape') { UI.closePanel(); UI.closeModal(); }
+    });
+
+    /* Close modal on backdrop click */
+    document.getElementById('modalLayer').addEventListener('click', (e) => {
+      if (e.target.id === 'modalLayer') UI.closeModal();
+    });
+
+    /* Boot */
+    window.addEventListener('load', () => {
+      if (state.prefs.reducedMotion) document.body.classList.add('reduced-motion');
+      UI.refreshAll();
+      SceneEngine.start();
+      Cloud.init();
+    });
+  </script>
+</body>
 </html>
